@@ -9,8 +9,18 @@ export type Release = {
 };
 export const releases: readonly Release[] = [
   {
+    "version": "0.6.2",
+    "title": "Changelog deployment fix",
+    "changes": [
+      "Fixed the changelog consistency test's TypeScript file-path incompatibility that blocked the 0.6.1 GitHub Pages deployment.",
+      "Kept the full release history and expandable Settings changelog intact."
+    ],
+    "date": "2026-12-04"
+  },
+  {
     "version": "0.6.1",
     "title": "Version history",
+    "commit": "d13ea06",
     "changes": [
       "Reconstructed the changelog from the repository's original commits, with separate entries for feature updates and fixes.",
       "Added expandable release history in Settings and synchronized the app, package, and backup version labels."

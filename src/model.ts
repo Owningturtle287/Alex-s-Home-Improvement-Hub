@@ -1,4 +1,4 @@
-export const VERSION = '0.6.1';
+export const VERSION = '0.6.2';
 export const DATA_KEY = 'home-improvement-hub/profile';
 export const BACKUP_FORMAT = 'home-improvement-hub';
 export const KINDS = ['task', 'purchase', 'custom'] as const;

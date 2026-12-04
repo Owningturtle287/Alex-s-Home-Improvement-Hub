@@ -4,7 +4,14 @@ All notable changes to Home Improvement Hub are recorded here, newest first.
 
 Historical version labels before 0.6.1 are reconstructed from the main-branch commits. Previous builds retained 0.0.1 in package metadata; these labels are not previously published Git tags. Dates are commit dates, not a claim of successful deployment on every platform. Feature updates increment the minor version, and fixes increment the patch version while the app remains pre-1.0.
 
+## 0.6.2 — Changelog deployment fix (2026-12-04)
+
+- Fixed the changelog consistency test's TypeScript file-path incompatibility that blocked the 0.6.1 GitHub Pages deployment.
+- Kept the full release history and expandable Settings changelog intact.
+
 ## 0.6.1 — Version history (2026-12-04)
+
+Source commit: [d13ea06](https://github.com/Owningturtle287/Alex-s-Home-Improvement-Hub/commit/d13ea06).
 
 - Reconstructed the changelog from the repository's original commits, with separate entries for feature updates and fixes.
 - Added expandable release history in Settings and synchronized the app, package, and backup version labels.

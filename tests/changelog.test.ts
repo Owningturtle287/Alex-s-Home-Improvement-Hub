@@ -5,9 +5,9 @@ import { releases } from '../src/changelog.ts';
 import { VERSION } from '../src/model.ts';
 
 test('release history is newest-first and matches the app and package versions', () => {
-  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
-  const markdown = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+  const pkg = JSON.parse(readFileSync('package.json').toString('utf8'));
+  const lock = JSON.parse(readFileSync('package-lock.json').toString('utf8'));
+  const markdown = readFileSync('CHANGELOG.md').toString('utf8');
   assert.equal(releases[0]?.version, VERSION);
   assert.equal(pkg.version, VERSION);
   assert.equal(lock.version, VERSION);
