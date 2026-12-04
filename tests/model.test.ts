@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dueWebReminders, reminderCalendarFile, dateKey, EMPTY, occursOn, parseBackup, parseCents, progress, removeRoom, serializeBackup, totals, upcomingDates, type CalendarEvent, type Entry, type Profile } from '../src/model.ts';
+import { dueWebReminders, dashboardCosts, updateDashboardCost, normalizeProfile, isProfile, dateKey, EMPTY, occursOn, parseBackup, parseCents, progress, removeRoom, serializeBackup, totals, upcomingDates, type CalendarEvent, type Entry, type Profile } from '../src/model.ts';
 
 const entry = (kind: Entry['kind'], done: boolean): Entry => ({
   id: kind, title: kind, detail: '', art: 'tools', kind, done,
@@ -63,13 +63,34 @@ test('foreground reminders catch a recent occurrence, not a future or stale one'
   assert.equal(dueWebReminders([e], new Date(2026, 11, 31, 23, 58)).length, 0);
 });
 
-test('calendar export preserves local time, repetition, alarm and escaped text', () => {
-  const file = reminderCalendarFile({...event, title: 'Paint, trim; then clean\nup'}, new Date('2026-12-01T00:00:00Z'));
-  assert.ok(file.includes('DTSTART:20261231T090000\r\n'));
-  assert.ok(file.includes('RRULE:FREQ=MONTHLY\r\n'));
-  assert.ok(file.includes('TRIGGER:PT0S\r\n'));
-  assert.ok(file.includes('SUMMARY:Paint\\, trim\\; then clean\\nup\r\n'));
-  assert.ok(!reminderCalendarFile({...event, repeat: 'never'}).includes('RRULE:'));
-  const long = reminderCalendarFile({...event, title: 'é'.repeat(100)});
-  assert.ok(long.split('\r\n').every(line => new TextEncoder().encode(line).length <= 75));
+test('entry costs roll into dashboard once and edits work in both directions', () => {
+  const task: Entry = {...entry('task', false), costCents: 1200, costPaid: false};
+  const profile: Profile = {...EMPTY, rooms: [{id: 'r', name: 'Kitchen', type: 'Kitchen', entries: [task]}]};
+  const [linked] = dashboardCosts(profile.rooms, profile.costs);
+  assert.ok(linked);
+  assert.equal(totals(dashboardCosts(profile.rooms, profile.costs)).planned, 1200);
+  const edited = updateDashboardCost(profile, {...linked, cents: 1500, paid: true});
+  assert.equal(edited.rooms[0]?.entries[0]?.costCents, 1500);
+  assert.equal(totals(dashboardCosts(edited.rooms, edited.costs)).paid, 1500);
+  assert.equal(edited.costs.length, 0);
+  const removed = updateDashboardCost(edited, linked, true);
+  assert.equal(dashboardCosts(removed.rooms, removed.costs).length, 0);
+  assert.equal(removed.rooms[0]?.entries.length, 1);
+  const roomDeleted = removeRoom(edited, 'r');
+  assert.equal(roomDeleted.costs[0]?.roomId, null);
+  assert.equal(roomDeleted.costs[0]?.cents, 1500);
+});
+
+test('legacy custom entries survive as tasks and attachments round trip through backup', () => {
+  const photo = {id: 'photo', name: 'paint.png', mime: 'image/png', size: 3, base64: 'YWJj'};
+  const old: Profile = {...EMPTY, rooms: [{id: 'r', name: 'Room', type: 'Kitchen', entries: [
+    {...entry('custom', true), title: 'Old custom item', attachments: [photo], coverId: photo.id, costCents: 400},
+  ]}]};
+  assert.ok(isProfile(old));
+  const restored = parseBackup(serializeBackup(old));
+  assert.deepEqual(restored, normalizeProfile(old));
+  assert.equal(restored.rooms[0]?.entries[0]?.kind, 'task');
+  assert.deepEqual(restored.rooms[0]?.entries[0]?.attachments, [photo]);
+  const bad = {...old, rooms: [{...old.rooms[0]!, entries: [{...old.rooms[0]!.entries[0]!, coverId: 'missing'}]}]};
+  assert.equal(isProfile(bad), false);
 });

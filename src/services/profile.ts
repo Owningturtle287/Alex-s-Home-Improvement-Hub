@@ -1,6 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readStoredProfile, writeStoredProfile } from './profileStore';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DATA_KEY, EMPTY, isProfile, type Profile } from '../model';
+import { EMPTY, isProfile, normalizeProfile, type Profile } from '../model';
 
 export type UpdateProfile = (change: (current: Profile) => Profile) => void;
 
@@ -13,12 +13,13 @@ export function useProfile() {
 
   const load = useCallback(async () => {
     try {
-      const raw = await AsyncStorage.getItem(DATA_KEY);
+      const raw = await readStoredProfile();
       if (raw) {
         const data: unknown = JSON.parse(raw);
         if (!isProfile(data)) throw new Error('Invalid profile');
-        current.current = data;
-        setProfile(data);
+        const normalized = normalizeProfile(data);
+        current.current = normalized;
+        setProfile(normalized);
       }
       setError(null);
       setReady(true);
@@ -32,7 +33,7 @@ export function useProfile() {
   const persist = useCallback((next: Profile) => {
     queue.current = queue.current.then(async () => {
       try {
-        await AsyncStorage.setItem(DATA_KEY, JSON.stringify(next));
+        await writeStoredProfile(JSON.stringify(next));
         setError(null);
       } catch {
         setError('save');

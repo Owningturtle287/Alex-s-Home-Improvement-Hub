@@ -27,7 +27,7 @@ module.exports = {
   },
   plugins: [
     ['expo-notifications', {color: '#397CAD', defaultChannel: 'home-reminders'}],
-    ['expo-splash-screen', {image: './assets/favicon.png', imageWidth: 80, backgroundColor: '#F7F6F1', dark: {backgroundColor: '#141D17'}}],
+    ['expo-splash-screen', {image: './assets/favicon.png', imageWidth: 80, backgroundColor: '#F1F7FC', dark: {backgroundColor: '#101E2C'}}],
   ],
   experiments: baseUrl ? {baseUrl} : {},
 };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { dueWebReminders, reminderCalendarFile, type CalendarEvent, type Room } from '../model';
+import { dueWebReminders, type CalendarEvent, type Room } from '../model';
 import { reminderHint, type Permission, type ReminderControls } from './reminderState';
 import { applicationKey, DEVICE_KEY, newDeviceToken, pushRequest, pushUrl, scheduleData } from './webPush';
 
@@ -23,25 +23,7 @@ function browserStatus(): Permission {
   }
 }
 
-const webLimit = 'Reminders run while the web app is open. For alerts when closed, export saved reminders to your device calendar; no push service is required.';
-
-async function exportEvent(event: CalendarEvent) {
-  const file = new File([reminderCalendarFile(event)], 'home-project-reminder.ics', {type: 'text/calendar'});
-  if (navigator.canShare?.({files: [file]})) {
-    try {
-      await navigator.share({files: [file]});
-      return 'Calendar file shared. Import it into Calendar and verify the alert time.';
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return 'Export canceled.';
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url; link.download = file.name;
-  document.body.append(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return 'Calendar file downloaded. Open or share it to a calendar app (on iPhone, Mail can import it). Verify the alert time.';
-}
+const webLimit = 'Reminders run while the web app is open. Connect the Web Push service for automatic alerts when the app is closed.';
 
 export function useReminders(events: CalendarEvent[], _rooms: Room[], ready: boolean, open: (id: string, day: string) => void): ReminderControls {
   const [status, setStatus] = useState<Permission>('checking');
@@ -258,6 +240,5 @@ export function useReminders(events: CalendarEvent[], _rooms: Room[], ready: boo
     disconnect: pushUrl && connected ? disconnect : undefined,
     test: status === 'allowed' && (!pushUrl || connected) ? test : undefined,
     testLabel: pushUrl ? 'Send test reminder' : 'Send test alert',
-    exportEvent: pushUrl ? undefined : exportEvent,
   };
 }

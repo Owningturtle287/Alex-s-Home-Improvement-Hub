@@ -117,7 +117,6 @@ function EventEditor({event, draft, rooms, reminders, onSave, onDelete, onClose}
   const [repeat, setRepeat] = useState(event?.repeat ?? 'never');
   const [remind, setRemind] = useState(event?.remind ?? false);
   const [pickDay, setPickDay] = useState(false);
-  const [exportNotice, setExportNotice] = useState('');
   const next: CalendarEvent = {id: event?.id ?? '', title: title.trim(), roomId, date, time: time || null, repeat, remind};
   const reminderInPast = remind && !!time && upcomingDates(next, new Date(), 1).length === 0;
 
@@ -157,13 +156,6 @@ function EventEditor({event, draft, rooms, reminders, onSave, onDelete, onClose}
         {reminderInPast ? 'Choose a future date and time for this reminder.' : reminders.detail}
       </Copy>}
     </Panel>
-    {event?.remind && event.time && reminders.exportEvent && <>
-      <Action label="Export saved reminder to Calendar" variant="secondary" onPress={() => {
-        setExportNotice('');
-        void reminders.exportEvent?.(event).then(setExportNotice).catch(() => setExportNotice('Could not export. Try again.'));
-      }} />
-      {!!exportNotice && <Copy variant="small" tone="muted" accessibilityLiveRegion="polite">{exportNotice}</Copy>}
-    </>}
     {event && <Action label="Delete event" icon={Trash2} variant="danger" onPress={() => onDelete(event)} />}
   </Sheet>;
 }

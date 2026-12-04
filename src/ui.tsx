@@ -39,8 +39,8 @@ export function Action({label, icon: Icon, variant = 'primary', onPress, disable
   onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
-  const color = variant === 'primary' ? t.accentText : variant === 'danger' ? t.danger : t.accent;
-  const backgroundColor = {primary: t.accent, secondary: t.tint, danger: t.dangerTint, text: 'transparent'}[variant];
+  const color = variant === 'primary' ? t.primaryText : variant === 'danger' ? t.danger : t.accent;
+  const backgroundColor = {primary: t.primary, secondary: t.tint, danger: t.dangerTint, text: 'transparent'}[variant];
   return <Touch onPress={onPress} disabled={disabled} style={[styles.action, {backgroundColor}, style]}>
     {Icon && <Icon color={color} size={17} strokeWidth={2.1} />}
     <Copy variant="label" style={{color, flexShrink: 1, textAlign: 'center'}}>{label}</Copy>
@@ -133,18 +133,18 @@ export function useEntrance() {
   return {opacity: value, transform: [{translateY: value.interpolate({inputRange: [0, 1], outputRange: [8, 0]})}]};
 }
 
-export function Sheet({title, children, onClose, footer, scroll = true}: {
-  title: string; children: ReactNode; onClose: () => void; footer?: ReactNode; scroll?: boolean;
+export function Sheet({title, children, onClose, footer, scroll = true, centered = false}: {
+  title: string; children: ReactNode; onClose: () => void; footer?: ReactNode; scroll?: boolean; centered?: boolean;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const entrance = useEntrance();
   return <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-    <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.overlay, centered && {justifyContent: 'center', paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8, paddingHorizontal: 12}]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-        style={[StyleSheet.absoluteFill, {backgroundColor: 'rgba(14,29,21,0.55)'}]} onPress={onClose} />
-      <Animated.View accessibilityViewIsModal style={[styles.sheet, {backgroundColor: t.surface, paddingBottom: Math.max(insets.bottom, 9)}, entrance]}>
-        <View style={[styles.handle, {backgroundColor: t.edge}]} />
+        style={[StyleSheet.absoluteFill, {backgroundColor: 'rgba(16,30,44,0.55)'}]} onPress={onClose} />
+      <Animated.View accessibilityViewIsModal style={[styles.sheet, {backgroundColor: t.surface, paddingBottom: centered ? 12 : Math.max(insets.bottom, 9)}, centered && {borderRadius: 24, maxHeight: '100%'}, entrance]}>
+        {!centered && <View style={[styles.handle, {backgroundColor: t.edge}]} />}
         <View style={styles.sheetHeader}>
           <Copy variant="title" accessibilityRole="header" style={{flex: 1}}>{title}</Copy>
           <IconButton icon={X} label="Close" quiet onPress={onClose} />

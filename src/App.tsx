@@ -7,7 +7,7 @@ import { Manrope_400Regular, Manrope_600SemiBold, Manrope_800ExtraBold } from '@
 import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display';
 import { ArrowLeft, CalendarDays, House, NotebookPen, Settings2, Wallet } from 'lucide-react-native';
 import { brandIcon } from './art';
-import { dateKey, type Entry, type Room } from './model';
+import { attachmentBytes, dateKey, type Entry, type Room } from './model';
 import { useProfile } from './services/profile';
 import { useReminders } from './services/reminders';
 import { setupWebShell } from './services/webShell';
@@ -97,7 +97,7 @@ function Hub({fontsReady}: {fontsReady: boolean}) {
               setDraft(null);
               setCalendarKey(key => key + 1);
             }} /> :
-              room ? <RoomDetail room={room} update={update} back={back} planEntry={planEntry} /> :
+              room ? <RoomDetail room={room} profileAttachmentBytes={attachmentBytes(profile.rooms.flatMap(item => item.entries))} update={update} back={back} planEntry={planEntry} /> :
               tab === 'rooms' ? <Rooms rooms={profile.rooms} update={update} openRoom={selected => setRoomId(selected.id)} /> :
               tab === 'costs' ? <Costs rooms={profile.rooms} costs={profile.costs} update={update} /> :
               tab === 'calendar' ? <Calendar key={calendarKey} rooms={profile.rooms} events={profile.events}

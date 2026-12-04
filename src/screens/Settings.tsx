@@ -9,6 +9,8 @@ import { useTheme } from '../theme';
 import { Action, Confirm, Copy, Page, Panel, SectionTitle, styles } from '../ui';
 
 const changes = [
+  'Blue theme, centered task and shopping editors, attached files and cover photos.',
+  'Linked task and shopping costs update the Costs dashboard automatically.',
   'Room checklists with task suggestions, shopping lists, and progress.',
   'USD cost tracking by room, with planned and paid totals.',
   'Calendar events, notification access, and test reminders.',
@@ -69,7 +71,6 @@ export function Settings({profile, update, reminders, onRestore}: {
         <View style={{flex: 1, gap: 4}}>
           <Copy variant="label">Calendar reminders</Copy>
           <Copy variant="small" tone="muted">{reminders.detail}</Copy>
-          {reminders.exportEvent && <Copy variant="small" tone="muted">For closed-app alerts without a push service, save a timed reminder, reopen it in Calendar, and export it to your device calendar. Changes in the Hub do not update imported events.</Copy>}
         </View>
       </View>
       <View style={styles.wrap}>
@@ -112,7 +113,7 @@ export function Settings({profile, update, reminders, onRestore}: {
         <View style={[s.icon, {backgroundColor: t.tint}]}><History size={19} color={t.accent} /></View>
         <View style={{flex: 1}}>
           <Copy variant="label">Version {VERSION}</Copy>
-          <Copy variant="small" tone="muted">First release</Copy>
+          <Copy variant="small" tone="muted">Blue theme and project attachments</Copy>
         </View>
       </View>
       {changes.map(change => <View key={change} style={[styles.inline, {alignItems: 'flex-start'}]}>

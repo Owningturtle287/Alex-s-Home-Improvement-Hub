@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { Check, ChevronRight, CircleDollarSign, Plus, ReceiptText, Trash2 } from 'lucide-react-native';
-import { id, money, parseCents, remove, totals, upsert, type Cost, type Room } from '../model';
+import { dashboardCosts, id, money, parseCents, totals, updateDashboardCost, type Cost, type DashboardCost, type Room } from '../model';
 import type { UpdateProfile } from '../services/profile';
 import { fonts, useTheme } from '../theme';
 import { Action, Chip, Confirm, Copy, Empty, Field, Page, Panel, SectionTitle, Sheet, Touch, styles } from '../ui';
@@ -19,12 +19,13 @@ export function RoomOptions({rooms, value, onSelect}: {rooms: Room[]; value: str
   </View>;
 }
 
-export function Costs({rooms, costs, update}: {rooms: Room[]; costs: Cost[]; update: UpdateProfile}) {
+export function Costs({rooms, costs: manualCosts, update}: {rooms: Room[]; costs: Cost[]; update: UpdateProfile}) {
   const t = useTheme();
+  const costs = dashboardCosts(rooms, manualCosts);
   const [showRoomSummary, setShowRoomSummary] = useState(false);
   const [filter, setFilter] = useState<string | null | undefined>(undefined);
-  const [editor, setEditor] = useState<{cost?: Cost} | null>(null);
-  const [deleting, setDeleting] = useState<Cost | null>(null);
+  const [editor, setEditor] = useState<{cost?: DashboardCost} | null>(null);
+  const [deleting, setDeleting] = useState<DashboardCost | null>(null);
   const filtered = filter === undefined ? costs : costs.filter(cost => cost.roomId === filter);
   const summary = totals(filtered);
   const roomSummary = [{id: null, name: 'Whole home'}, ...rooms]
@@ -33,13 +34,13 @@ export function Costs({rooms, costs, update}: {rooms: Room[]; costs: Cost[]; upd
   return <Page title="Costs" action={<Action label="Add cost" icon={Plus} onPress={() => setEditor({})} />}>
     <View style={s.summary}>
       <View style={styles.inline}>
-        <CircleDollarSign color="#DBEACD" size={17} />
-        <Copy variant="eyebrow" style={{color: '#DBEACD'}}>{filter === undefined ? 'All rooms · total costs' : roomLabel(rooms, filter)}</Copy>
+        <CircleDollarSign color="#173A57" size={17} />
+        <Copy variant="eyebrow" style={{color: '#173A57'}}>{filter === undefined ? 'All rooms · total costs' : roomLabel(rooms, filter)}</Copy>
       </View>
-      <Copy variant="display" style={{color: '#FAF7E9'}}>{money(summary.total)}</Copy>
+      <Copy variant="display" style={{color: '#14334F'}}>{money(summary.total)}</Copy>
       <View style={s.summaryBreakdown}>
-        <View style={{flex: 1}}><Copy variant="small" style={{color: '#D9E9DB'}}>Paid</Copy><Copy variant="label" style={{color: '#FAF7E9'}}>{money(summary.paid)}</Copy></View>
-        <View style={{flex: 1}}><Copy variant="small" style={{color: '#D9E9DB'}}>Planned</Copy><Copy variant="label" style={{color: '#FAF7E9'}}>{money(summary.planned)}</Copy></View>
+        <View style={{flex: 1}}><Copy variant="small" style={{color: '#173A57'}}>Paid</Copy><Copy variant="label" style={{color: '#14334F'}}>{money(summary.paid)}</Copy></View>
+        <View style={{flex: 1}}><Copy variant="small" style={{color: '#173A57'}}>Planned</Copy><Copy variant="label" style={{color: '#14334F'}}>{money(summary.planned)}</Copy></View>
       </View>
     </View>
     {rooms.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 7}}>
@@ -61,26 +62,26 @@ export function Costs({rooms, costs, update}: {rooms: Room[]; costs: Cost[]; upd
     <SectionTitle>Cost entries</SectionTitle>
     {filtered.length === 0 ? <Empty icon={ReceiptText} title="No costs yet"
       detail="Add a price for a material, service, or project. Mark it paid when you’ve spent the money." /> :
-      [...filtered].reverse().map(cost => <Touch key={cost.id} accessibilityLabel={`Edit ${cost.title}, ${money(cost.cents)}`}
+      [...filtered].reverse().map(cost => <Touch key={(cost.entryId === undefined ? 'manual:' : 'linked:') + cost.id} accessibilityLabel={`Edit ${cost.title}, ${money(cost.cents)}`}
         onPress={() => setEditor({cost})} style={[s.row, {backgroundColor: t.surface, borderColor: t.edge}]}>
         <View style={[s.rowIcon, {backgroundColor: t.tint}]}><ReceiptText color={t.accent} size={19} /></View>
         <View style={{flex: 1, gap: 2}}>
           <Copy variant="label">{cost.title}</Copy>
-          <Copy variant="small" tone="muted">{roomLabel(rooms, cost.roomId)} · {cost.paid ? 'Paid' : 'Planned'}</Copy>
+          <Copy variant="small" tone="muted">{roomLabel(rooms, cost.roomId)} · {cost.paid ? 'Paid' : 'Planned'}{cost.entryId !== undefined ? cost.entryKind === 'purchase' ? ' · Shopping' : ' · Task' : ''}</Copy>
         </View>
         <Copy variant="label" tone="accent" style={{textAlign: 'right'}}>{money(cost.cents)}</Copy>
       </Touch>)}
     {editor && <CostEditor cost={editor.cost} initialRoom={filter ?? null} rooms={rooms} onClose={() => setEditor(null)}
       onDelete={cost => {setEditor(null); setDeleting(cost);}}
-      onSave={cost => {update(profile => ({...profile, costs: upsert(profile.costs, cost)})); setEditor(null);}} />}
-    {deleting && <Confirm title="Delete this cost?" detail={deleting.title} onClose={() => setDeleting(null)}
-      onConfirm={() => {update(profile => ({...profile, costs: remove(profile.costs, deleting.id)})); setDeleting(null);}} />}
+      onSave={cost => {update(profile => updateDashboardCost(profile, cost)); setEditor(null);}} />}
+    {deleting && <Confirm title="Delete this cost?" detail={deleting.entryId !== undefined ? 'Remove the cost from ' + deleting.title + '? The task or shopping item will remain.' : deleting.title} onClose={() => setDeleting(null)}
+      onConfirm={() => {update(profile => updateDashboardCost(profile, deleting, true)); setDeleting(null);}} />}
   </Page>;
 }
 
 function CostEditor({rooms, cost, initialRoom, onSave, onDelete, onClose}: {
-  rooms: Room[]; cost?: Cost; initialRoom: string | null; onSave: (cost: Cost) => void;
-  onDelete: (cost: Cost) => void; onClose: () => void;
+  rooms: Room[]; cost?: DashboardCost; initialRoom: string | null; onSave: (cost: DashboardCost) => void;
+  onDelete: (cost: DashboardCost) => void; onClose: () => void;
 }) {
   const t = useTheme();
   const [title, setTitle] = useState(cost?.title ?? '');
@@ -91,11 +92,11 @@ function CostEditor({rooms, cost, initialRoom, onSave, onDelete, onClose}: {
   const save = () => {
     if (!cents || !title.trim()) return;
     Keyboard.dismiss();
-    onSave({id: cost?.id ?? id(), title: title.trim(), cents, roomId, paid});
+    onSave({...cost, id: cost?.id ?? id(), title: title.trim(), cents, roomId, paid});
   };
   return <Sheet title={cost ? 'Edit cost' : 'Add a cost'} onClose={onClose}
     footer={<Action label="Save cost" icon={Check} onPress={save} disabled={!title.trim() || !cents} />}>
-    <Field label="What’s the cost for?" placeholder="e.g. Bathroom tile" value={title} onChangeText={setTitle} maxLength={120} />
+    {cost?.entryId !== undefined ? <View style={{gap: 3}}><Copy variant="label">{cost.title}</Copy><Copy variant="small" tone="muted">Linked to {roomLabel(rooms, cost.roomId)} · {cost.entryKind === 'purchase' ? 'Shopping' : 'Task'}. Price and payment changes update the original entry.</Copy></View> : <Field label="What’s the cost for?" placeholder="e.g. Bathroom tile" value={title} onChangeText={setTitle} maxLength={120} />}
     <View>
       <Field label="Amount in US dollars" value={amount} onChangeText={setAmount} placeholder="0.00"
         keyboardType="decimal-pad" inputMode="decimal" returnKeyType="done" onSubmitEditing={save} maxLength={12}
@@ -103,7 +104,7 @@ function CostEditor({rooms, cost, initialRoom, onSave, onDelete, onClose}: {
       <View style={s.currency} pointerEvents="none"><Copy variant="label" tone="accent">$</Copy></View>
       {!!amount && !cents && <Copy variant="small" tone="danger" style={{marginTop: 4}}>Enter an amount above $0 with up to two decimal places.</Copy>}
     </View>
-    <RoomOptions rooms={rooms} value={roomId} onSelect={setRoomId} />
+    {cost?.entryId === undefined && <RoomOptions rooms={rooms} value={roomId} onSelect={setRoomId} />}
     <View style={{gap: 7}}>
       <Copy variant="label">Payment status</Copy>
       <View style={styles.wrap}>
@@ -117,8 +118,8 @@ function CostEditor({rooms, cost, initialRoom, onSave, onDelete, onClose}: {
 }
 
 const s = StyleSheet.create({
-  summary: {backgroundColor: '#1D4738', padding: 19, borderRadius: 22, gap: 7},
-  summaryBreakdown: {flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#7F9B87', paddingTop: 11, gap: 10, marginTop: 6},
+  summary: {backgroundColor: '#A9D9F6', padding: 19, borderRadius: 22, gap: 7},
+  summaryBreakdown: {flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#78ADD1', paddingTop: 11, gap: 10, marginTop: 6},
   roomRow: {minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, borderBottomWidth: StyleSheet.hairlineWidth},
   row: {borderRadius: 15, borderWidth: 1, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 9},
   rowIcon: {width: 39, height: 39, borderRadius: 12, alignItems: 'center', justifyContent: 'center'},

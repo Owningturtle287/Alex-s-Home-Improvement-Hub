@@ -9,6 +9,28 @@ export type Kind = typeof KINDS[number];
 export type Repeat = typeof REPEATS[number];
 export type TaskArt = typeof ART[number];
 
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_PROFILE_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+export interface Attachment {
+  id: string;
+  name: string;
+  mime: string;
+  base64: string;
+  size: number;
+}
+export const isCoverImage = (file: Attachment) => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mime);
+export const attachmentUri = (file: Attachment) => 'data:' + file.mime + ';base64,' + file.base64;
+export function base64Size(value: string) {
+  return Math.floor(value.length * 3 / 4) - (value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0);
+}
+export function attachmentBytes(entries: Entry[]) {
+  return entries.reduce((sum, entry) => sum + (entry.attachments ?? []).reduce((n, file) => n + file.size, 0), 0);
+}
+export function normalizeProfile(profile: Profile): Profile {
+  return {...profile, rooms: profile.rooms.map(room => ({...room, entries: room.entries.map(entry =>
+    entry.kind === 'custom' ? {...entry, kind: 'task'} : entry)}))};
+}
+
 export interface Entry {
   id: string;
   title: string;
@@ -16,6 +38,10 @@ export interface Entry {
   kind: Kind;
   art: TaskArt;
   done: boolean;
+  costCents?: number;
+  costPaid?: boolean;
+  attachments?: Attachment[];
+  coverId?: string;
 }
 
 export interface Room {
@@ -31,6 +57,27 @@ export interface Cost {
   roomId: string | null;
   cents: number;
   paid: boolean;
+}
+
+export type DashboardCost = Cost & {entryId?: string; entryKind?: Kind};
+export function entryCosts(rooms: Room[]): DashboardCost[] {
+  return rooms.flatMap(room => room.entries.flatMap(entry => entry.costCents ? [{
+    id: 'entry-cost:' + JSON.stringify([room.id, entry.id]), title: entry.title, roomId: room.id,
+    cents: entry.costCents, paid: !!entry.costPaid, entryId: entry.id, entryKind: entry.kind,
+  }] : []));
+}
+export function dashboardCosts(rooms: Room[], costs: Cost[]): DashboardCost[] {
+  return [...costs, ...entryCosts(rooms)];
+}
+export function updateDashboardCost(profile: Profile, cost: DashboardCost, deleting = false): Profile {
+  if (cost.entryId === undefined) return {...profile, costs: deleting ? remove(profile.costs, cost.id) : upsert(profile.costs, {
+    id: cost.id, title: cost.title, roomId: cost.roomId, cents: cost.cents, paid: cost.paid,
+  })};
+  return {...profile, rooms: profile.rooms.map(room => room.id !== cost.roomId ? room : {
+    ...room, entries: room.entries.map(entry => entry.id !== cost.entryId ? entry : {
+      ...entry, costCents: deleting ? undefined : cost.cents, costPaid: deleting ? undefined : cost.paid,
+    }),
+  })};
 }
 
 export interface CalendarEvent {
@@ -94,7 +141,8 @@ export function removeRoom(profile: Profile, roomId: string): Profile {
     ...profile,
     rooms: remove(profile.rooms, roomId),
     events: profile.events.map(event => event.roomId === roomId ? {...event, roomId: null} : event),
-    costs: profile.costs.map(cost => cost.roomId === roomId ? {...cost, roomId: null} : cost),
+    costs: [...profile.costs.map(cost => cost.roomId === roomId ? {...cost, roomId: null} : cost),
+      ...entryCosts(profile.rooms.filter(room => room.id === roomId)).map(cost => ({id: id(), title: cost.title, cents: cost.cents, paid: cost.paid, roomId: null}))],
   };
 }
 
@@ -201,11 +249,26 @@ function records(value: unknown, valid: (value: Record<string, unknown>) => bool
   });
 }
 
+function validAttachment(file: Record<string, unknown>) {
+  return nonempty(file.name) && nonempty(file.mime) && /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(file.mime) &&
+    typeof file.size === 'number' && Number.isSafeInteger(file.size) && file.size >= 0 && file.size <= MAX_ATTACHMENT_BYTES &&
+    string(file.base64) && file.base64.length % 4 === 0 && base64Size(file.base64) === file.size &&
+    !/[^A-Za-z0-9+/=]/.test(file.base64) && !/=[^=]/.test(file.base64) && !/===/.test(file.base64);
+}
+function validEntryExtras(entry: Record<string, unknown>) {
+  if (entry.costCents !== undefined && (typeof entry.costCents !== 'number' || !Number.isSafeInteger(entry.costCents) || entry.costCents <= 0)) return false;
+  if (entry.costPaid !== undefined && !bool(entry.costPaid)) return false;
+  if (entry.attachments !== undefined && !records(entry.attachments, validAttachment)) return false;
+  return entry.coverId === undefined || string(entry.coverId) && Array.isArray(entry.attachments) &&
+    (entry.attachments as Attachment[]).some(file => file.id === entry.coverId && isCoverImage(file));
+}
+
 export function isProfile(value: unknown): value is Profile {
   if (!record(value) || value.schema !== 1 || !oneOf(value.theme, ['light', 'dark'])) return false;
   if (!records(value.rooms, room => nonempty(room.name) && nonempty(room.type) &&
     records(room.entries, entry => nonempty(entry.title) && string(entry.detail) &&
-      oneOf(entry.kind, KINDS) && oneOf(entry.art, ART) && bool(entry.done)))) return false;
+      oneOf(entry.kind, KINDS) && oneOf(entry.art, ART) && bool(entry.done) && validEntryExtras(entry)))) return false;
+  if (attachmentBytes((value.rooms as Room[]).flatMap(room => room.entries)) > MAX_PROFILE_ATTACHMENT_BYTES) return false;
   const roomIds = new Set((value.rooms as Room[]).map(room => room.id));
   const roomLink = (roomId: unknown) => roomId === null || string(roomId) && roomIds.has(roomId);
   return records(value.costs, cost => nonempty(cost.title) && roomLink(cost.roomId) &&
@@ -223,7 +286,7 @@ export function serializeBackup(profile: Profile) {
 
 export function parseBackup(text: string): Profile {
   const backup: unknown = JSON.parse(text);
-  if (record(backup) && backup.format === BACKUP_FORMAT && isProfile(backup.profile)) return backup.profile;
+  if (record(backup) && backup.format === BACKUP_FORMAT && isProfile(backup.profile)) return normalizeProfile(backup.profile);
   throw new Error('Choose a valid Home Improvement Hub backup file.');
 }
 
@@ -239,29 +302,3 @@ export function dueWebReminders(events: CalendarEvent[], now: Date, grace = 90_0
   }));
 }
 
-/** Local calendar handoff, with an alarm at the selected wall-clock time. */
-export function reminderCalendarFile(event: CalendarEvent, now = new Date()) {
-  if (!event.remind || !event.time) throw new Error('Save a timed reminder first.');
-  const escape = (value: string) => value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
-  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  const start = event.date.replace(/-/g, '') + 'T' + event.time.replace(':', '') + '00';
-  const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Home Improvement Hub//Calendar Reminders//EN',
-    'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:' + encodeURIComponent(event.id) + '@home-improvement-hub',
-    'DTSTAMP:' + stamp, 'DTSTART:' + start, 'DURATION:PT15M', 'SUMMARY:' + escape(event.title),
-    ...(event.repeat === 'never' ? [] : ['RRULE:FREQ=' + event.repeat.toUpperCase()]),
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S', 'DESCRIPTION:' + escape(event.title),
-    'END:VALARM', 'END:VEVENT', 'END:VCALENDAR',
-  ];
-  // RFC 5545 folds content lines at 75 UTF-8 octets.
-  const encoder = new TextEncoder();
-  return lines.map(line => {
-    let result = '', count = 0;
-    for (const char of line) {
-      const size = encoder.encode(char).length;
-      if (count + size > 75) { result += '\r\n '; count = 1; }
-      result += char; count += size;
-    }
-    return result;
-  }).join('\r\n') + '\r\n';
-}
