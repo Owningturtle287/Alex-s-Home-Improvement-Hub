@@ -38,6 +38,7 @@ export function Rooms({rooms, update, openRoom}: {rooms: Room[]; update: UpdateP
   const t = useTheme();
   const {width} = useWindowDimensions();
   const [adding, setAdding] = useState<string | null>(null);
+  const photoStyle = [s.cardPhoto, width > 620 && s.wideCardPhoto];
 
   const add = (room: Room) => {
     update(profile => ({...profile, rooms: [...profile.rooms, room]}));
@@ -57,7 +58,7 @@ export function Rooms({rooms, update, openRoom}: {rooms: Room[]; update: UpdateP
         const {done, total, percent} = progress(room.entries);
         return <Touch key={room.id} onPress={() => openRoom(room)} accessibilityLabel={`${room.name}, ${percent}% complete`}
           style={[s.card, {backgroundColor: t.surface, borderColor: t.edge}]}>
-          <RoomPhoto type={room.type} style={s.cardPhoto} />
+          <RoomPhoto type={room.type} style={photoStyle} />
           <View style={s.cardInfo}>
             <View style={styles.inline}>
               <Copy variant="label" style={{flex: 1}} numberOfLines={2}>{room.name}</Copy>
@@ -72,7 +73,7 @@ export function Rooms({rooms, update, openRoom}: {rooms: Room[]; update: UpdateP
         </Touch>;
       }) : quickRooms.map(type => <Touch key={type} onPress={() => setAdding(type)} accessibilityLabel={`Add ${type}`}
         style={[s.card, {backgroundColor: t.surface, borderColor: t.edge}]}>
-        <RoomPhoto type={type} style={s.cardPhoto} />
+        <RoomPhoto type={type} style={photoStyle} />
         <View style={[s.quickInfo, styles.inline]}>
           <Copy variant="label" style={{flex: 1}}>{type}</Copy>
           <View style={[s.quickPlus, {backgroundColor: t.tint}]}><Plus size={15} color={t.accent} /></View>
@@ -265,7 +266,8 @@ const s = StyleSheet.create({
   heroDot: {width: 4, height: 4, borderRadius: 2, backgroundColor: '#CACFAD'},
   cards: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 11},
   card: {width: '48.7%', borderRadius: 17, borderWidth: 1, overflow: 'hidden'},
-  cardPhoto: {width: '100%', aspectRatio: 1.66},
+  cardPhoto: {width: '100%', height: 101},
+  wideCardPhoto: {height: 155},
   quickInfo: {paddingHorizontal: 10, paddingVertical: 8, minHeight: 47},
   cardInfo: {padding: 11, gap: 7},
   quickPlus: {width: 25, height: 25, borderRadius: 9, alignItems: 'center', justifyContent: 'center'},
