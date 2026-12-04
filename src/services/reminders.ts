@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { dateKey, dateFromKey, upcomingDates, type CalendarEvent, type Room } from '../model';
-import type { Permission } from './reminderState';
+import { reminderHint, type Permission, type ReminderControls } from './reminderState';
 
 const CHANNEL = 'home-reminders';
 const PREFIX = 'hub-reminder/';
+const TEST_ID = 'hub-test-reminder';
 const LIMIT = 60;
 const FUTURE_OCCURRENCES = 16;
 const TYPES = Notifications.SchedulableTriggerInputTypes;
@@ -16,7 +17,7 @@ Notifications.setNotificationHandler({
   }),
 });
 
-async function permission(request = false): Promise<Permission> {
+async function notificationPermission(request = false) {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
       name: 'Home project reminders',
@@ -24,11 +25,18 @@ async function permission(request = false): Promise<Permission> {
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     });
   }
-  let info = await Notifications.getPermissionsAsync();
-  if (request && !info.granted && info.canAskAgain) {
-    info = await Notifications.requestPermissionsAsync({ios: {allowAlert: true, allowSound: true}});
+  const current = await Notifications.getPermissionsAsync();
+  const quiet = current.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+  if (request && (!current.granted || quiet) && current.canAskAgain) {
+    return Notifications.requestPermissionsAsync({ios: {allowAlert: true, allowSound: true}});
   }
-  if (info.granted || info.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) return 'allowed';
+  return current;
+}
+
+function permissionStatus(info: Notifications.NotificationPermissionsStatus): Permission {
+  if (info.ios?.status === Notifications.IosAuthorizationStatus.DENIED) return 'disabled';
+  if (info.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) return 'allowed';
+  if (info.granted || info.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED) return 'allowed';
   return info.canAskAgain ? 'ask' : 'disabled';
 }
 
@@ -110,12 +118,16 @@ async function reconcile(events: CalendarEvent[], rooms: Room[], allowed: boolea
       trigger: plan.trigger,
     });
   }
-  return planned.length > LIMIT;
+  const verified = (await Notifications.getAllScheduledNotificationsAsync())
+    .filter(item => wanted.has(item.identifier) && item.content.data?.signature === wanted.get(item.identifier));
+  return {limited: planned.length > LIMIT, count: verified.length};
 }
 
-export function useReminders(events: CalendarEvent[], rooms: Room[], ready: boolean, openEvent: (id: string, day: string) => void) {
+export function useReminders(events: CalendarEvent[], rooms: Room[], ready: boolean, openEvent: (id: string, day: string) => void): ReminderControls {
   const [status, setStatus] = useState<Permission>('checking');
   const [exact, setExact] = useState(false);
+  const [presentation, setPresentation] = useState<string | null>(null);
+  const [scheduled, setScheduled] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const queue = useRef(Promise.resolve());
   const data = useRef({events, rooms});
@@ -126,13 +138,19 @@ export function useReminders(events: CalendarEvent[], rooms: Room[], ready: bool
   const refresh = useCallback((request = false) => {
     queue.current = queue.current.then(async () => {
       try {
-        const next = await permission(request);
+        const info = await notificationPermission(request);
+        const next = permissionStatus(info);
         setStatus(next);
+        const ios = info.ios;
+        setPresentation(ios?.allowsDisplayOnLockScreen === false || ios?.allowsAlert === false || ios?.alertStyle === Notifications.IosAlertStyle.NONE
+          ? 'Choose Lock Screen and Banners in iPhone notification settings to make alerts visible.'
+          : null);
         if (Platform.OS === 'android') {
           const access = await Notifications.getExactAlarmPermissionsAsync().catch(() => null);
           setExact(access?.granted ?? false);
         }
-        const limited = await reconcile(data.current.events, data.current.rooms, next === 'allowed');
+        const {limited, count} = await reconcile(data.current.events, data.current.rooms, next === 'allowed');
+        setScheduled(count);
         setProblem(limited ? 'The nearest 60 reminder requests are scheduled. Open the app periodically to keep later reminders scheduled.' : null);
       } catch {
         setProblem('Some reminders couldn’t be scheduled. Try again in Settings.');
@@ -160,10 +178,30 @@ export function useReminders(events: CalendarEvent[], rooms: Room[], ready: bool
     return () => { foreground.remove(); tap.remove(); };
   }, [ready, refresh]);
 
+  const openSettings = () => Linking.openSettings();
+
+  const test = async () => {
+    if (permissionStatus(await notificationPermission()) !== 'allowed') throw new Error('Allow notifications before sending a test.');
+    await Notifications.cancelScheduledNotificationAsync(TEST_ID);
+    await Notifications.scheduleNotificationAsync({
+      identifier: TEST_ID,
+      content: {title: 'Home Improvement Hub', body: 'Your test reminder arrived.', sound: 'default'},
+      trigger: {type: TYPES.DATE, date: new Date(Date.now() + 15_000), channelId: CHANNEL},
+    });
+    const pending = await Notifications.getAllScheduledNotificationsAsync();
+    if (!pending.some(item => item.identifier === TEST_ID)) throw new Error('Your device didn’t schedule the test reminder.');
+    return 'Test scheduled in 15 seconds. Lock your screen to check it.';
+  };
+
   return {
     status, exact, problem,
-    enable: () => status === 'disabled' ? Linking.openSettings() : refresh(true),
+    detail: status === 'allowed'
+      ? [`${scheduled} calendar reminder ${scheduled === 1 ? 'request' : 'requests'} scheduled.`, presentation].filter(Boolean).join(' ')
+      : reminderHint[status],
+    enable: () => status === 'disabled' ? openSettings() : refresh(true),
     retry: () => refresh(),
+    openSettings,
+    test: status === 'allowed' ? test : undefined,
     enableExact: async () => {
       try {
         await Notifications.requestExactAlarmPermissionsAsync();
@@ -175,4 +213,4 @@ export function useReminders(events: CalendarEvent[], rooms: Room[], ready: bool
   };
 }
 
-export type ReminderControls = ReturnType<typeof useReminders>;
+export type { ReminderControls } from './reminderState';

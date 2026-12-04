@@ -5,7 +5,6 @@ import { repeatNames } from '../catalog';
 import { dateFromKey, dateKey, formatDate, formatTime, id, occursOn, remove, REPEATS, upcomingDates, upsert, type CalendarEvent, type Room } from '../model';
 import type { UpdateProfile } from '../services/profile';
 import type { ReminderControls } from '../services/reminders';
-import { reminderHint } from '../services/reminderState';
 import { fonts, useTheme } from '../theme';
 import { Action, Chip, Confirm, Copy, Empty, Field, IconButton, Page, Panel, SectionTitle, Sheet, Touch, styles } from '../ui';
 import { RoomOptions } from './Costs';
@@ -70,9 +69,9 @@ export function Calendar({rooms, events, update, reminders, draft, clearDraft}: 
   return <Page title="Calendar" detail="Set a date for what’s next." action={<Action label="Add event" icon={Plus} onPress={() => setEditor({date: day})} />}>
     <MonthGrid key={monthJump + day.slice(0, 7)} selected={day} onSelect={setDay} events={events} />
     {reminders.problem && <Panel><Copy variant="small" tone="danger">{reminders.problem}</Copy></Panel>}
-    {reminders.status !== 'allowed' && reminders.status !== 'checking' && reminders.status !== 'web' && events.some(event => event.remind) &&
+    {(reminders.status === 'ask' || reminders.status === 'disabled' && reminders.openSettings) && events.some(event => event.remind) &&
       <Panel style={styles.inline}><Bell size={17} color={t.accent} />
-        <Copy variant="small" tone="muted" style={{flex: 1}}>{reminderHint[reminders.status]}</Copy>
+        <Copy variant="small" tone="muted" style={{flex: 1}}>{reminders.detail}</Copy>
         <Action label="Enable" variant="text" onPress={() => {void reminders.enable();}} />
       </Panel>}
     <SectionTitle aside={<Action label="Today" variant="text" onPress={() => {setDay(dateKey()); setMonthJump(value => value + 1);}} />}>
@@ -154,7 +153,7 @@ function EventEditor({event, draft, rooms, reminders, onSave, onDelete, onClose}
         }} />
       </View>
       {remind && <Copy variant="small" tone={reminderInPast ? 'danger' : 'muted'}>
-        {reminderInPast ? 'Choose a future date and time for this reminder.' : reminderHint[reminders.status]}
+        {reminderInPast ? 'Choose a future date and time for this reminder.' : reminders.detail}
       </Copy>}
     </Panel>
     {event && <Action label="Delete event" icon={Trash2} variant="danger" onPress={() => onDelete(event)} />}

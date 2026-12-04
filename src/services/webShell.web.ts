@@ -3,7 +3,10 @@ export function setupWebShell(dark: boolean) {
   document.documentElement.lang = 'en';
   const root = document.documentElement;
   root.style.colorScheme = dark ? 'dark' : 'light';
-  root.style.backgroundColor = dark ? '#141D17' : '#F7F6F1';
+  const background = dark ? '#141D17' : '#F7F6F1';
+  root.style.backgroundColor = background;
+  document.body.style.backgroundColor = background;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
   let css = document.getElementById('hub-touch-styles');
   if (!css) {
     css = document.createElement('style');

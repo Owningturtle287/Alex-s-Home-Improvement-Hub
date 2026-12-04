@@ -3,7 +3,6 @@ import { Platform, StyleSheet, Switch, View } from 'react-native';
 import { Bell, Clock, Download, FileUp, History, Moon, ShieldCheck } from 'lucide-react-native';
 import { VERSION, type Profile } from '../model';
 import { exportProfile, readProfile } from '../services/backup';
-import { reminderHint } from '../services/reminderState';
 import type { ReminderControls } from '../services/reminders';
 import type { UpdateProfile } from '../services/profile';
 import { useTheme } from '../theme';
@@ -12,7 +11,7 @@ import { Action, Confirm, Copy, Page, Panel, SectionTitle, styles } from '../ui'
 const changes = [
   'Room checklists with task suggestions, shopping lists, and progress.',
   'USD cost tracking by room, with planned and paid totals.',
-  'Calendar events and recurring device reminders.',
+  'Calendar events, notification access, and test reminders.',
   'Autosaving notes, light and dark themes, and profile backups.',
 ];
 
@@ -22,6 +21,8 @@ export function Settings({profile, update, reminders, onRestore}: {
   const t = useTheme();
   const [candidate, setCandidate] = useState<Profile | null>(null);
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testNotice, setTestNotice] = useState<{text: string; error: boolean} | null>(null);
   const [notice, setNotice] = useState<{text: string; error: boolean} | null>(null);
 
   const exportBackup = async () => {
@@ -39,6 +40,19 @@ export function Settings({profile, update, reminders, onRestore}: {
     finally { setBusy(false); }
   };
 
+  const testReminder = async () => {
+    if (!reminders.test || testing) return;
+    setTesting(true);
+    setTestNotice(null);
+    try {
+      setTestNotice({text: await reminders.test(), error: false});
+    } catch (error) {
+      setTestNotice({text: error instanceof Error ? error.message : 'The test reminder couldn’t be sent.', error: true});
+    } finally {
+      setTesting(false);
+    }
+  };
+
   return <Page title="Settings">
     <SectionTitle>Appearance</SectionTitle>
     <Panel style={styles.inline}>
@@ -53,12 +67,19 @@ export function Settings({profile, update, reminders, onRestore}: {
         <View style={[s.icon, {backgroundColor: t.tint}]}><Bell size={19} color={t.accent} /></View>
         <View style={{flex: 1, gap: 4}}>
           <Copy variant="label">Calendar reminders</Copy>
-          <Copy variant="small" tone="muted">{reminderHint[reminders.status]}</Copy>
+          <Copy variant="small" tone="muted">{reminders.detail}</Copy>
         </View>
       </View>
-      {(reminders.status === 'ask' || reminders.status === 'disabled') &&
-        <Action label={reminders.status === 'disabled' ? 'Open device settings' : 'Allow notifications'}
-          variant="secondary" onPress={() => {void reminders.enable();}} />}
+      <View style={styles.wrap}>
+        {reminders.status === 'ask' &&
+          <Action label="Allow notifications" variant="secondary" onPress={() => {void reminders.enable();}} />}
+        {reminders.test &&
+          <Action label={reminders.testLabel ?? 'Send test reminder'} variant="secondary" disabled={testing}
+            onPress={() => {void testReminder();}} />}
+        {reminders.openSettings && (reminders.status === 'allowed' || reminders.status === 'disabled') &&
+          <Action label="Open device settings" variant="text" onPress={() => {void reminders.openSettings?.();}} />}
+      </View>
+      {testNotice && <Copy accessibilityLiveRegion="polite" variant="small" tone={testNotice.error ? 'danger' : 'accent'}>{testNotice.text}</Copy>}
       {reminders.status === 'allowed' && Platform.OS === 'android' && !reminders.exact &&
         <Action label="Allow exact reminder times" icon={Clock} variant="secondary" onPress={() => {void reminders.enableExact();}} />}
       {!!reminders.problem && <>
