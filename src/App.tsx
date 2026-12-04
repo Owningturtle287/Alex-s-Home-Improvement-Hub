@@ -76,12 +76,18 @@ function Hub({fontsReady}: {fontsReady: boolean}) {
     <StatusBar style={t.dark ? 'light' : 'dark'} />
     <View style={[s.shell, {backgroundColor: t.bg}]}>
     <SafeAreaView style={[s.shell, {backgroundColor: t.bg}]} accessibilityElementsHidden={launch !== null} importantForAccessibility={launch !== null ? 'no-hide-descendants' : 'auto'}>
-      <View style={[s.header, {borderColor: t.edge}]}>
+      <View style={[s.header, {borderColor: t.edge, backgroundColor: t.surface}]}>
         <View style={s.headerInner}>
           {settings || room ? <IconButton icon={ArrowLeft} label="Back" onPress={back} /> :
             <Image source={brandIcon} style={s.logo} accessibilityIgnoresInvertColors accessible={false} />}
-          <View style={{flex: 1, justifyContent: 'center'}}>
-            <Copy variant="label" style={{fontFamily: fonts.bold}}>Home Improvement Hub</Copy>
+          <View style={s.wordmark} accessible accessibilityLabel="Home Improvement Hub">
+            <Copy variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+              style={s.wordmarkTitle}>Home Improvement</Copy>
+            <View style={s.wordmarkLine}>
+              <View style={[s.wordmarkRule, {backgroundColor: t.primary}]} />
+              <Copy variant="eyebrow" tone="accent" style={s.wordmarkSub}>H U B</Copy>
+              <View style={[s.wordmarkRule, {backgroundColor: t.primary}]} />
+            </View>
           </View>
           {!settings && ready && <IconButton icon={Settings2} label="Open settings" onPress={() => setSettings(true)} />}
         </View>
@@ -146,8 +152,13 @@ export default function App() {
 const s = StyleSheet.create({
   shell: {flex: 1},
   header: {borderBottomWidth: StyleSheet.hairlineWidth},
-  headerInner: {width: '100%', maxWidth: 810, alignSelf: 'center', gap: 9, paddingHorizontal: 18, minHeight: 52, flexDirection: 'row', alignItems: 'center'},
-  logo: {width: 36, height: 36, borderRadius: 10},
+  headerInner: {width: '100%', maxWidth: 810, alignSelf: 'center', gap: 9, paddingHorizontal: 18, minHeight: 60, flexDirection: 'row', alignItems: 'center'},
+  logo: {width: 40, height: 40, borderRadius: 11},
+  wordmark: {flex: 1, minWidth: 0, alignItems: 'flex-start', justifyContent: 'center', gap: 0},
+  wordmarkTitle: {fontSize: 23, lineHeight: 27, letterSpacing: -0.5, maxWidth: '100%'},
+  wordmarkLine: {flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 1},
+  wordmarkRule: {height: 2, width: 17, borderRadius: 1},
+  wordmarkSub: {fontSize: 10, lineHeight: 14, letterSpacing: 1.4},
   center: {flex: 1, alignItems: 'center', justifyContent: 'center'},
   bar: {borderTopWidth: StyleSheet.hairlineWidth},
   barInner: {width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: 9, paddingTop: 6, paddingBottom: 3, flexDirection: 'row'},

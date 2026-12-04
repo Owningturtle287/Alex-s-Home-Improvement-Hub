@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
-import { Bell, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Plus, Repeat, Trash2 } from 'lucide-react-native';
+import { Bell, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Plus, Repeat, Trash2, ShoppingBag } from 'lucide-react-native';
 import { repeatNames } from '../catalog';
-import { dateFromKey, dateKey, formatDate, formatTime, id, occursOn, remove, REPEATS, upcomingDates, upsert, type CalendarEvent, type Room } from '../model';
+import { completionNotes, dateFromKey, dateKey, formatDate, formatTime, id, occursOn, remove, REPEATS, upcomingDates, upsert, type CalendarEvent, type CompletionNote, type Room } from '../model';
 import type { UpdateProfile } from '../services/profile';
 import type { ReminderControls } from '../services/reminders';
 import { fonts, useTheme } from '../theme';
@@ -13,7 +13,7 @@ import { TimeField } from './TimeField';
 export type EventDraft = {title?: string; roomId?: string | null; date?: string; editId?: string};
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function MonthGrid({selected, onSelect, events = []}: {selected: string; onSelect: (day: string) => void; events?: CalendarEvent[]}) {
+function MonthGrid({selected, onSelect, events = [], completed = []}: {selected: string; onSelect: (day: string) => void; events?: CalendarEvent[]; completed?: CompletionNote[]}) {
   const t = useTheme();
   const [month, setMonth] = useState(() => dateFromKey(selected.slice(0, 7) + '-01'));
   const year = month.getFullYear();
@@ -38,14 +38,18 @@ function MonthGrid({selected, onSelect, events = []}: {selected: string; onSelec
         const key = dateKey(new Date(year, index, day));
         const active = selected === key;
         const hasEvent = events.some(event => occursOn(event, key));
+        const hasCompletion = completed.some(note => note.date === key);
         return <View key={day} style={s.cell}>
-          <Touch onPress={() => onSelect(key)} accessibilityLabel={formatDate(key, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})}
+          <Touch onPress={() => onSelect(key)} accessibilityLabel={[formatDate(key, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'}), hasEvent && 'scheduled events', hasCompletion && 'completed items'].filter(Boolean).join(', ')}
             accessibilityState={{selected: active}} style={[s.day, {
               backgroundColor: active ? t.accent : today === key ? t.tint : 'transparent',
               borderColor: today === key && !active ? t.accent : 'transparent',
             }]}>
             <Copy variant="label" style={{color: active ? t.accentText : t.text}}>{day}</Copy>
-            <View style={[s.dot, {backgroundColor: hasEvent ? active ? t.accentText : t.accent : 'transparent'}]} />
+            <View style={s.markers}>
+              {hasEvent && <View style={[s.dot, {backgroundColor: active ? t.accentText : t.accent}]} />}
+              {hasCompletion && <Check size={10} strokeWidth={3} color={active ? t.accentText : t.accent} />}
+            </View>
           </Touch>
         </View>;
       })}
@@ -63,11 +67,13 @@ export function Calendar({rooms, events, update, reminders, draft, clearDraft}: 
   const [monthJump, setMonthJump] = useState(0);
   const [deleting, setDeleting] = useState<CalendarEvent | null>(null);
   const editing = events.find(event => event.id === editor?.editId);
+  const completed = completionNotes(rooms);
+  const completedToday = completed.filter(note => note.date === day);
   const scheduled = events.filter(event => occursOn(event, day)).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
   const close = () => {setEditor(null); clearDraft();};
 
   return <Page title="Calendar" action={<Action label="Add event" icon={Plus} onPress={() => setEditor({date: day})} />}>
-    <MonthGrid key={monthJump + day.slice(0, 7)} selected={day} onSelect={setDay} events={events} />
+    <MonthGrid key={monthJump + day.slice(0, 7)} selected={day} onSelect={setDay} events={events} completed={completed} />
     {reminders.problem && <Panel><Copy variant="small" tone="danger">{reminders.problem}</Copy></Panel>}
     {(reminders.status === 'ask' || reminders.status === 'disabled' && reminders.openSettings) && events.some(event => event.remind) &&
       <Panel style={styles.inline}><Bell size={17} color={t.accent} />
@@ -77,7 +83,7 @@ export function Calendar({rooms, events, update, reminders, draft, clearDraft}: 
     <SectionTitle aside={<Action label="Today" variant="text" onPress={() => {setDay(dateKey()); setMonthJump(value => value + 1);}} />}>
       {formatDate(day, {weekday: 'long', month: 'short', day: 'numeric'})}
     </SectionTitle>
-    {!scheduled.length && <Empty icon={CalendarDays} title="Nothing planned" detail="Add a project date, appointment, or reminder." />}
+    {!scheduled.length && !completedToday.length && <Empty icon={CalendarDays} title="Nothing planned" detail="Add a project date, appointment, or reminder." />}
     {scheduled.map(event => {
       const room = rooms.find(item => item.id === event.roomId);
       return <Touch key={event.id} onPress={() => setEditor({editId: event.id})} style={[s.eventRow, {backgroundColor: t.surface, borderColor: t.edge}]}>
@@ -90,6 +96,23 @@ export function Calendar({rooms, events, update, reminders, draft, clearDraft}: 
         <ChevronRight size={15} color={t.accent} />
       </Touch>;
     })}
+    {!!completedToday.length && <>
+      <View style={styles.inline}>
+        <Check size={15} strokeWidth={2.5} color={t.accent} />
+        <Copy variant="eyebrow" tone="accent">Completed · {completedToday.length}</Copy>
+      </View>
+      {completedToday.map(note => {
+        const NoteIcon = note.kind === 'purchase' ? ShoppingBag : Check;
+        return <View key={'completion:' + note.id} style={[s.completionRow, {backgroundColor: t.tint, borderColor: t.edge}]}>
+          <View style={[s.completionIcon, {backgroundColor: t.surface}]}><NoteIcon size={17} strokeWidth={2.3} color={t.accent} /></View>
+          <View style={{flex: 1, gap: 2}}>
+            <Copy variant="label">{note.title}</Copy>
+            <Copy variant="small" tone="muted">{note.kind === 'purchase' ? 'Purchased' : 'Task completed'} · {note.roomName}</Copy>
+          </View>
+          <Check size={15} color={t.accent} strokeWidth={2.5} />
+        </View>;
+      })}
+    </>}
     {editor && <EventEditor event={editing} draft={editor} rooms={rooms} reminders={reminders} onClose={close}
       onSave={event => {
         update(profile => ({...profile, events: upsert(profile.events, event)}));
@@ -164,7 +187,10 @@ const s = StyleSheet.create({
   grid: {flexDirection: 'row', flexWrap: 'wrap', rowGap: 0},
   cell: {width: '14.285%', alignItems: 'center', justifyContent: 'center'},
   day: {minHeight: 38, width: '98%', maxWidth: 60, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 4},
-  dot: {width: 4, height: 4, borderRadius: 2, marginTop: 1},
+  markers: {height: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2},
+  dot: {width: 4, height: 4, borderRadius: 2},
+  completionRow: {flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderRadius: 12, padding: 8},
+  completionIcon: {width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center'},
   eventRow: {flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 15, padding: 9},
   eventIcon: {width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center'},
 });

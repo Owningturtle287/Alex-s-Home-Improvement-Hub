@@ -9,6 +9,7 @@ import { useTheme } from '../theme';
 import { Action, Confirm, Copy, Page, Panel, SectionTitle, styles } from '../ui';
 
 const changes = [
+  'Refined branded header and automatic calendar notes for completed tasks and purchases.',
   'Cinematic blue-logo launch with a gentle forward zoom and reduced-motion support.',
   'Blue theme, centered task and shopping editors, attached files and cover photos.',
   'Linked task and shopping costs update the Costs dashboard automatically.',

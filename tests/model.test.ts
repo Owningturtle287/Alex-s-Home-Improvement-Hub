@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dueWebReminders, dashboardCosts, updateDashboardCost, normalizeProfile, isProfile, dateKey, EMPTY, occursOn, parseBackup, parseCents, progress, removeRoom, serializeBackup, totals, upcomingDates, type CalendarEvent, type Entry, type Profile } from '../src/model.ts';
+import { completionNotes, toggleEntryCompletion, dueWebReminders, dashboardCosts, updateDashboardCost, normalizeProfile, isProfile, dateKey, EMPTY, occursOn, parseBackup, parseCents, progress, removeRoom, serializeBackup, totals, upcomingDates, type CalendarEvent, type Entry, type Profile } from '../src/model.ts';
 
 const entry = (kind: Entry['kind'], done: boolean): Entry => ({
   id: kind, title: kind, detail: '', art: 'tools', kind, done,
@@ -93,4 +93,26 @@ test('legacy custom entries survive as tasks and attachments round trip through 
   assert.deepEqual(restored.rooms[0]?.entries[0]?.attachments, [photo]);
   const bad = {...old, rooms: [{...old.rooms[0]!, entries: [{...old.rooms[0]!.entries[0]!, coverId: 'missing'}]}]};
   assert.equal(isProfile(bad), false);
+});
+
+test('completed items appear as dated calendar notes without generating reminder events', () => {
+  const day = new Date(2026, 11, 4, 23, 55);
+  const task = toggleEntryCompletion({...entry('task', false), title: 'Paint walls'}, day);
+  const purchase = toggleEntryCompletion({...entry('purchase', false), title: 'Buy paint'}, day);
+  const profile: Profile = {...EMPTY, rooms: [{id: 'r', name: 'Kitchen', type: 'Kitchen', entries: [task, purchase]}]};
+  const notes = completionNotes(profile.rooms);
+  assert.equal(notes.length, 2);
+  assert.deepEqual(notes.map(note => [note.title, note.date, note.kind]), [
+    ['Paint walls', '2026-12-04', 'task'], ['Buy paint', '2026-12-04', 'purchase'],
+  ]);
+  assert.equal(profile.events.length, 0);
+  assert.deepEqual(parseBackup(serializeBackup(profile)), profile);
+  assert.equal(completionNotes([{...profile.rooms[0]!, entries: [{...task, title: 'Paint trim'}, purchase]}])[0]?.title, 'Paint trim');
+  assert.equal(completionNotes([{...profile.rooms[0]!, entries: [toggleEntryCompletion(task), purchase]}]).length, 1);
+  assert.equal(completionNotes([{...profile.rooms[0]!, entries: [purchase]}]).length, 1);
+  assert.equal(completionNotes(removeRoom(profile, 'r').rooms).length, 0);
+  const rechecked = toggleEntryCompletion(toggleEntryCompletion(task), new Date(2026, 11, 5));
+  assert.equal(rechecked.completedOn, '2026-12-05');
+  assert.equal(completionNotes([{...profile.rooms[0]!, entries: [entry('task', true)]}]).length, 0);
+  assert.equal(isProfile({...profile, rooms: [{...profile.rooms[0]!, entries: [{...task, done: false}]}]}), false);
 });

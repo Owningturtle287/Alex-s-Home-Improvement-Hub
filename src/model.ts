@@ -38,6 +38,7 @@ export interface Entry {
   kind: Kind;
   art: TaskArt;
   done: boolean;
+  completedOn?: string;
   costCents?: number;
   costPaid?: boolean;
   attachments?: Attachment[];
@@ -78,6 +79,25 @@ export function updateDashboardCost(profile: Profile, cost: DashboardCost, delet
       ...entry, costCents: deleting ? undefined : cost.cents, costPaid: deleting ? undefined : cost.paid,
     }),
   })};
+}
+
+// The completion date belongs to the checklist entry. Calendar notes are a
+// derived view, never independent events that can become orphaned or send alerts.
+export function toggleEntryCompletion(entry: Entry, now = new Date()): Entry {
+  return entry.done
+    ? {...entry, done: false, completedOn: undefined}
+    : {...entry, done: true, completedOn: dateKey(now)};
+}
+export type CompletionNote = {
+  id: string; entryId: string; title: string; roomId: string; roomName: string;
+  date: string; kind: 'task' | 'purchase';
+};
+export function completionNotes(rooms: Room[]): CompletionNote[] {
+  return rooms.flatMap(room => room.entries.flatMap((entry): CompletionNote[] =>
+    entry.done && entry.completedOn && (entry.kind === 'task' || entry.kind === 'purchase') ? [{
+      id: JSON.stringify([room.id, entry.id]), entryId: entry.id, title: entry.title,
+      roomId: room.id, roomName: room.name, date: entry.completedOn, kind: entry.kind,
+    }] : []));
 }
 
 export interface CalendarEvent {
@@ -256,6 +276,7 @@ function validAttachment(file: Record<string, unknown>) {
     !/[^A-Za-z0-9+/=]/.test(file.base64) && !/=[^=]/.test(file.base64) && !/===/.test(file.base64);
 }
 function validEntryExtras(entry: Record<string, unknown>) {
+  if (entry.completedOn !== undefined && (!dateValid(entry.completedOn) || entry.done !== true)) return false;
   if (entry.costCents !== undefined && (typeof entry.costCents !== 'number' || !Number.isSafeInteger(entry.costCents) || entry.costCents <= 0)) return false;
   if (entry.costPaid !== undefined && !bool(entry.costPaid)) return false;
   if (entry.attachments !== undefined && !records(entry.attachments, validAttachment)) return false;

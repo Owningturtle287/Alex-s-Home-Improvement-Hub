@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowDownRight, ArrowUpRight, CalendarPlus, Check, ChevronRight, ClipboardList, House, Layers3, Pencil, Plus, Search, Trash2, Paperclip, ImagePlus, FileText, Download, Star } from 'lucide-react-native';
 import { roomImages, taskImages } from '../art';
 import { kindNames, purchaseSuggestions, roomArt, roomGroups, taskGroups } from '../catalog';
-import { attachmentBytes, attachmentUri, id, isCoverImage, MAX_PROFILE_ATTACHMENT_BYTES, money, parseCents, progress, remove, removeRoom, upsert, type Attachment, type Entry, type Kind, type Room, type TaskArt } from '../model';
+import { attachmentBytes, attachmentUri, id, isCoverImage, MAX_PROFILE_ATTACHMENT_BYTES, money, parseCents, progress, remove, removeRoom, toggleEntryCompletion, upsert, type Attachment, type Entry, type Kind, type Room, type TaskArt } from '../model';
 import { openAttachment, pickAttachment } from '../services/attachments';
 import type { UpdateProfile } from '../services/profile';
 import { fonts, useTheme } from '../theme';
@@ -178,7 +178,7 @@ export function RoomDetail({room, profileAttachmentBytes, update, back, planEntr
     {items.length ? <View style={{gap: 7}}>
       {items.map(entry => <Panel key={entry.id} style={[styles.inline, s.entryRow]}>
         <Touch accessibilityRole="checkbox" accessibilityLabel={entry.title} accessibilityState={{checked: entry.done}}
-          onPress={() => changeEntries(entries => entries.map(item => item.id === entry.id ? {...item, done: !item.done} : item))}
+          onPress={() => changeEntries(entries => entries.map(item => item.id === entry.id ? toggleEntryCompletion(item) : item))}
           style={s.checkTarget}>
           <View style={[s.checkbox, {backgroundColor: entry.done ? t.accent : t.bg, borderColor: entry.done ? t.accent : t.faint}]}>
             {entry.done && <Check size={16} color={t.accentText} strokeWidth={2.7} />}
@@ -201,9 +201,9 @@ export function RoomDetail({room, profileAttachmentBytes, update, back, planEntr
       close();
     }} />}
     {editor?.type === 'deleteRoom' && <Confirm title={`Delete ${room.name}?`}
-      detail="Its checklist and attachments will be deleted. Its costs and calendar events will move to Whole home."
+      detail="Its checklist, attachments, and completion notes will be deleted. Other calendar events and costs will move to Whole home."
       onClose={close} onConfirm={() => {update(profile => removeRoom(profile, room.id)); back();}} />}
-    {editor?.type === 'deleteEntry' && <Confirm title="Delete this entry?" detail={`${editor.entry.title}. Its attachments and linked cost will also be removed.`}
+    {editor?.type === 'deleteEntry' && <Confirm title="Delete this entry?" detail={`${editor.entry.title}. Its attachments, linked cost, and calendar completion note will also be removed.`}
       onClose={close} onConfirm={() => {changeEntries(entries => remove(entries, editor.entry.id)); close();}} />}
     {editor?.type === 'entry' && <EntryEditor key={editor.entry?.id ?? kind} kind={kind} entry={editor.entry} availableBytes={MAX_PROFILE_ATTACHMENT_BYTES - profileAttachmentBytes + attachmentBytes(editor.entry ? [editor.entry] : [])}
       onClose={close} onSave={entry => {changeEntries(entries => upsert(entries, entry)); close();}}
@@ -259,7 +259,7 @@ function EntryEditor({kind, entry, availableBytes, onSave, onClose, onDelete, on
   const matches = (name: string) => name.toLowerCase().includes(search.trim().toLowerCase());
   const noun = kind === 'task' ? 'task' : kind === 'purchase' ? 'shopping item' : 'custom entry';
   const save = () => {
-    if (title.trim() && !invalidCost && !busy) onSave({id: entry?.id ?? id(), title: title.trim(), detail: detail.trim(), kind, art, done: entry?.done ?? false, costCents: costCents ?? undefined, costPaid: costCents ? paid : undefined, attachments, coverId});
+    if (title.trim() && !invalidCost && !busy) onSave({id: entry?.id ?? id(), title: title.trim(), detail: detail.trim(), kind, art, done: entry?.done ?? false, completedOn: entry?.completedOn, costCents: costCents ?? undefined, costPaid: costCents ? paid : undefined, attachments, coverId});
   };
   return <Sheet centered title={entry ? `Edit ${noun}` : `Add ${noun}`} onClose={onClose} footer={
     <Action icon={Check} label={entry ? 'Save changes' : `Add ${noun}`} disabled={!title.trim() || invalidCost || busy} onPress={save} />
