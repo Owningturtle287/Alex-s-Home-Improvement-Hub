@@ -25,6 +25,10 @@ Set **Settings → Pages → Source** to **GitHub Actions** once. Run **Publish 
 
 Open the published app in Safari, then choose **Share → Add to Home Screen**. Open it from the Home Screen icon. In **Settings → Notifications**, allow access and send a test alert. A Home Screen installation may keep its own data. Export a backup before replacing an existing icon.
 
+## Startup animation
+
+A short, approximately 1.4-second logo reveal plays at launch and when returning after at least 10 seconds in the background. It uses the existing high-resolution blue app icon, a subtle forward scale, and a crossfade into the current screen. Reduced Motion skips the animation. No video, network request, or additional dependency is needed for the animation.
+
 ## Data and reminders
 
 The app automatically saves profile changes on the current device or browser. **Settings → Backup** can export a JSON file and restore it on another device. Backups contain all profile data.

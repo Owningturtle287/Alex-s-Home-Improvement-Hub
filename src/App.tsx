@@ -7,6 +7,7 @@ import { Manrope_400Regular, Manrope_600SemiBold, Manrope_800ExtraBold } from '@
 import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display';
 import { ArrowLeft, CalendarDays, House, NotebookPen, Settings2, Wallet } from 'lucide-react-native';
 import { brandIcon } from './art';
+import { LaunchScreen, useLaunchScreen } from './LaunchScreen';
 import { attachmentBytes, dateKey, type Entry, type Room } from './model';
 import { useProfile } from './services/profile';
 import { useReminders } from './services/reminders';
@@ -32,6 +33,7 @@ function ScreenTransition({children}: {children: React.ReactNode}) {
 
 function Hub({fontsReady}: {fontsReady: boolean}) {
   const {profile, update, ready, error, retry} = useProfile();
+  const {launch, finish} = useLaunchScreen();
   const [tab, setTab] = useState<Tab>('rooms');
   const [roomId, setRoomId] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
@@ -72,7 +74,8 @@ function Hub({fontsReady}: {fontsReady: boolean}) {
 
   return <ThemeContext.Provider value={t}>
     <StatusBar style={t.dark ? 'light' : 'dark'} />
-    <SafeAreaView style={[s.shell, {backgroundColor: t.bg}]}>
+    <View style={[s.shell, {backgroundColor: t.bg}]}>
+    <SafeAreaView style={[s.shell, {backgroundColor: t.bg}]} accessibilityElementsHidden={launch !== null} importantForAccessibility={launch !== null ? 'no-hide-descendants' : 'auto'}>
       <View style={[s.header, {borderColor: t.edge}]}>
         <View style={s.headerInner}>
           {settings || room ? <IconButton icon={ArrowLeft} label="Back" onPress={back} /> :
@@ -107,6 +110,8 @@ function Hub({fontsReady}: {fontsReady: boolean}) {
         </KeyboardAvoidingView>}
       {ready && <Tabs active={tab} showActive={!settings} onSelect={changeTab} />}
     </SafeAreaView>
+    {launch !== null && <LaunchScreen key={launch} launchKey={launch} dark={t.dark} onDone={finish} />}
+    </View>
   </ThemeContext.Provider>;
 }
 
