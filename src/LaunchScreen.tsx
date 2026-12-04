@@ -107,7 +107,7 @@ export function LaunchScreen({launchKey, dark, onDone}: {
 }
 
 const s = StyleSheet.create({
-  overlay: {...StyleSheet.absoluteFillObject, zIndex: 100, alignItems: 'center', justifyContent: 'center', overflow: 'hidden'},
+  overlay: {position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 100, alignItems: 'center', justifyContent: 'center', overflow: 'hidden'},
   scene: {alignItems: 'center', justifyContent: 'center'},
   glow: {position: 'absolute'},
   tile: {shadowColor: '#173A57', shadowOffset: {width: 0, height: 13}, shadowOpacity: 0.21, shadowRadius: 24, elevation: 10},
