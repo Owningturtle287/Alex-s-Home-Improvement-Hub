@@ -1,29 +1,20 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, Switch, View } from 'react-native';
-import { Bell, Clock, Download, FileUp, History, Moon, ShieldCheck } from 'lucide-react-native';
+import { Bell, Clock, Download, FileUp, History, Moon, ShieldCheck, ChevronDown, ChevronRight } from 'lucide-react-native';
 import { VERSION, type Profile } from '../model';
+import { releases } from '../changelog';
 import { exportProfile, readProfile } from '../services/backup';
 import type { ReminderControls } from '../services/reminders';
 import type { UpdateProfile } from '../services/profile';
 import { useTheme } from '../theme';
-import { Action, Confirm, Copy, Page, Panel, SectionTitle, styles } from '../ui';
-
-const changes = [
-  'Refined branded header and automatic calendar notes for completed tasks and purchases.',
-  'Cinematic blue-logo launch with a gentle forward zoom and reduced-motion support.',
-  'Blue theme, centered task and shopping editors, attached files and cover photos.',
-  'Linked task and shopping costs update the Costs dashboard automatically.',
-  'Room checklists with task suggestions, shopping lists, and progress.',
-  'USD cost tracking by room, with planned and paid totals.',
-  'Calendar events, notification access, and test reminders.',
-  'Autosaving notes, light and dark themes, and profile backups.',
-];
+import { Action, Confirm, Copy, Page, Panel, SectionTitle, Touch, styles } from '../ui';
 
 export function Settings({profile, update, reminders, onRestore}: {
   profile: Profile; update: UpdateProfile; reminders: ReminderControls; onRestore: () => void;
 }) {
   const t = useTheme();
   const [showChanges, setShowChanges] = useState(false);
+  const [expandedVersion, setExpandedVersion] = useState<string | null>(VERSION);
   const [candidate, setCandidate] = useState<Profile | null>(null);
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -110,18 +101,39 @@ export function Settings({profile, update, reminders, onRestore}: {
       {notice && <Copy accessibilityLiveRegion="polite" variant="small" tone={notice.error ? 'danger' : 'accent'}>{notice.text}</Copy>}
     </Panel>
     <SectionTitle aside={<Action label={showChanges ? 'Hide' : 'Show'} variant="text" onPress={() => setShowChanges(value => !value)} />}>Changelog</SectionTitle>
-    {showChanges && <Panel style={{gap: 10}}>
+    <Panel style={{gap: 8}}>
       <View style={styles.inline}>
         <View style={[s.icon, {backgroundColor: t.tint}]}><History size={19} color={t.accent} /></View>
         <View style={{flex: 1}}>
           <Copy variant="label">Version {VERSION}</Copy>
-          <Copy variant="small" tone="muted">Blue theme and project attachments</Copy>
+          <Copy variant="small" tone="muted">{releases[0]?.title} · {releases.length} releases</Copy>
         </View>
+        <View style={[s.currentTag, {backgroundColor: t.tint}]}><Copy variant="small" tone="accent">Current</Copy></View>
       </View>
-      {changes.map(change => <View key={change} style={[styles.inline, {alignItems: 'flex-start'}]}>
-        <Copy tone="accent">•</Copy><Copy variant="small" tone="muted" style={{flex: 1, paddingTop: 3}}>{change}</Copy>
-      </View>)}
-    </Panel>}
+      {showChanges && <>
+        <Copy variant="small" tone="muted">Earlier version numbers were reconstructed from GitHub commit history.</Copy>
+        {releases.map(release => {
+          const expanded = expandedVersion === release.version;
+          const Chevron = expanded ? ChevronDown : ChevronRight;
+          return <View key={release.version} style={[s.release, {borderColor: t.edge}]}>
+            <Touch accessibilityRole="button" accessibilityState={{expanded}} onPress={() => setExpandedVersion(expanded ? null : release.version)}
+              style={[styles.inline, {minHeight: 48, paddingVertical: 4}]}>
+              <View style={{flex: 1, gap: 2}}>
+                <Copy variant="label">v{release.version} · {release.title}</Copy>
+                <Copy variant="small" tone="muted">{release.date}{release.version === VERSION ? ' · Current version' : ''}</Copy>
+              </View>
+              <Chevron size={17} color={t.accent} />
+            </Touch>
+            {expanded && <View style={{gap: 5, paddingBottom: 8}}>
+              {release.changes.map(change => <View key={change} style={[styles.inline, {alignItems: 'flex-start'}]}>
+                <Copy tone="accent">•</Copy><Copy variant="small" tone="muted" style={{flex: 1, paddingTop: 3}}>{change}</Copy>
+              </View>)}
+              {release.commit && <Copy variant="small" tone="muted">Commit {release.commit}</Copy>}
+            </View>}
+          </View>;
+        })}
+      </>}
+    </Panel>
     {candidate && <Confirm title="Restore this backup?" detail="This replaces the current profile on this device, including its calendar reminders."
       label="Replace profile" onClose={() => setCandidate(null)} onConfirm={() => {
         update(() => candidate);
@@ -133,5 +145,7 @@ export function Settings({profile, update, reminders, onRestore}: {
 }
 
 const s = StyleSheet.create({
+  currentTag: {paddingHorizontal: 9, paddingVertical: 5, borderRadius: 10},
+  release: {borderTopWidth: StyleSheet.hairlineWidth},
   icon: {width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12},
 });

@@ -1,8 +1,10 @@
 # Home Improvement Hub
 
-Version **0.0.1**. Organize room checklists, shopping, project costs, calendar reminders, and notes on iPhone, Android, or in a mobile browser.
+Version **0.6.1**. Organize room checklists, shopping, project costs, calendar reminders, and notes on iPhone, Android, or in a mobile browser.
 
 [Open the web app](https://owningturtle287.github.io/Alex-s-Home-Improvement-Hub/) · [GitHub Actions](https://github.com/Owningturtle287/Alex-s-Home-Improvement-Hub/actions)
+
+See [CHANGELOG.md](CHANGELOG.md) or **Settings → Changelog** for the complete version history.
 
 ## Run locally
 
