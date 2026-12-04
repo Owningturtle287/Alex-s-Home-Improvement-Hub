@@ -12,15 +12,16 @@ const roomLabel = (rooms: Room[], roomId: string | null) =>
 export function RoomOptions({rooms, value, onSelect}: {rooms: Room[]; value: string | null; onSelect: (roomId: string | null) => void}) {
   return <View style={{gap: 6}}>
     <Copy variant="label">Room</Copy>
-    <View style={styles.wrap}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={true} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap: 7}}>
       <Chip label="Whole home" selected={value === null} onPress={() => onSelect(null)} />
       {rooms.map(room => <Chip key={room.id} label={room.name} selected={value === room.id} onPress={() => onSelect(room.id)} />)}
-    </View>
+    </ScrollView>
   </View>;
 }
 
 export function Costs({rooms, costs, update}: {rooms: Room[]; costs: Cost[]; update: UpdateProfile}) {
   const t = useTheme();
+  const [showRoomSummary, setShowRoomSummary] = useState(false);
   const [filter, setFilter] = useState<string | null | undefined>(undefined);
   const [editor, setEditor] = useState<{cost?: Cost} | null>(null);
   const [deleting, setDeleting] = useState<Cost | null>(null);
@@ -29,7 +30,7 @@ export function Costs({rooms, costs, update}: {rooms: Room[]; costs: Cost[]; upd
   const roomSummary = [{id: null, name: 'Whole home'}, ...rooms]
     .map(room => ({...room, ...totals(costs.filter(cost => cost.roomId === room.id))}));
 
-  return <Page title="Costs" detail="Keep an eye on what your home projects cost." action={<Action label="Add cost" icon={Plus} onPress={() => setEditor({})} />}>
+  return <Page title="Costs" action={<Action label="Add cost" icon={Plus} onPress={() => setEditor({})} />}>
     <View style={s.summary}>
       <View style={styles.inline}>
         <CircleDollarSign color="#DBEACD" size={17} />
@@ -47,15 +48,15 @@ export function Costs({rooms, costs, update}: {rooms: Room[]; costs: Cost[]; upd
       {rooms.map(room => <Chip key={room.id} label={room.name} selected={filter === room.id} onPress={() => setFilter(room.id)} />)}
     </ScrollView>}
     {filter === undefined && costs.length > 0 && rooms.length > 0 && <View style={{gap: 7}}>
-      <SectionTitle>By room</SectionTitle>
-      <Panel style={{paddingVertical: 6}}>
+      <SectionTitle aside={<Action label={showRoomSummary ? 'Hide' : 'Show'} variant="text" onPress={() => setShowRoomSummary(value => !value)} />}>By room</SectionTitle>
+      {showRoomSummary && <Panel style={{paddingVertical: 6}}>
         {roomSummary.filter(room => room.total > 0 || room.id !== null).map(room => <Touch key={room.id ?? 'whole'}
           onPress={() => setFilter(room.id)} style={[s.roomRow, {borderColor: t.edge}]}>
           <Copy variant="label" style={{flex: 1}}>{room.name}</Copy>
           <Copy variant="label" tone="accent">{money(room.total)}</Copy>
           <ChevronRight size={15} color={t.accent} />
         </Touch>)}
-      </Panel>
+      </Panel>}
     </View>}
     <SectionTitle>Cost entries</SectionTitle>
     {filtered.length === 0 ? <Empty icon={ReceiptText} title="No costs yet"

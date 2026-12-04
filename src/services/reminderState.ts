@@ -1,3 +1,5 @@
+import type { CalendarEvent } from '../model';
+
 export type Permission = 'webInstall' | 'unsupported' | 'checking' | 'allowed' | 'ask' | 'disabled' | 'error';
 
 export type ReminderControls = {
@@ -13,6 +15,7 @@ export type ReminderControls = {
   openSettings?: () => Promise<void>;
   test?: () => Promise<string>;
   testLabel?: string;
+  exportEvent?: (event: CalendarEvent) => Promise<string>;
 };
 
 export const reminderHint = {

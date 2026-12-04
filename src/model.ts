@@ -226,3 +226,42 @@ export function parseBackup(text: string): Profile {
   if (record(backup) && backup.format === BACKUP_FORMAT && isProfile(backup.profile)) return backup.profile;
   throw new Error('Choose a valid Home Improvement Hub backup file.');
 }
+
+/** Recent due occurrences for the foreground-only web reminder fallback. */
+export function dueWebReminders(events: CalendarEvent[], now: Date, grace = 90_000) {
+  const previous = new Date(now.getTime() - grace);
+  const days = [...new Set([dateKey(previous), dateKey(now)])];
+  return events.flatMap(event => !event.remind || !event.time ? [] : days.flatMap(day => {
+    if (!occursOn(event, day)) return [];
+    const due = eventTime(day, event.time!);
+    const age = now.getTime() - due.getTime();
+    return age >= 0 && age <= grace ? [{event, day, key: JSON.stringify([event.id, day, event.time])}] : [];
+  }));
+}
+
+/** Local calendar handoff, with an alarm at the selected wall-clock time. */
+export function reminderCalendarFile(event: CalendarEvent, now = new Date()) {
+  if (!event.remind || !event.time) throw new Error('Save a timed reminder first.');
+  const escape = (value: string) => value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const start = event.date.replace(/-/g, '') + 'T' + event.time.replace(':', '') + '00';
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Home Improvement Hub//Calendar Reminders//EN',
+    'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:' + encodeURIComponent(event.id) + '@home-improvement-hub',
+    'DTSTAMP:' + stamp, 'DTSTART:' + start, 'DURATION:PT15M', 'SUMMARY:' + escape(event.title),
+    ...(event.repeat === 'never' ? [] : ['RRULE:FREQ=' + event.repeat.toUpperCase()]),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S', 'DESCRIPTION:' + escape(event.title),
+    'END:VALARM', 'END:VEVENT', 'END:VCALENDAR',
+  ];
+  // RFC 5545 folds content lines at 75 UTF-8 octets.
+  const encoder = new TextEncoder();
+  return lines.map(line => {
+    let result = '', count = 0;
+    for (const char of line) {
+      const size = encoder.encode(char).length;
+      if (count + size > 75) { result += '\r\n '; count = 1; }
+      result += char; count += size;
+    }
+    return result;
+  }).join('\r\n') + '\r\n';
+}

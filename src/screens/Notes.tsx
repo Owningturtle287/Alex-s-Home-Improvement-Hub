@@ -31,7 +31,7 @@ export function Notes({notes, update}: {notes: Note[]; update: UpdateProfile}) {
   const visible = notes.filter(note => note.title.trim() || note.body.trim())
     .sort((a, b) => b.updated.localeCompare(a.updated));
 
-  return <Page title="Notes" detail="A place for measurements, ideas, and everything in between." action={<Action label="New note" icon={Plus} onPress={add} />}>
+  return <Page title="Notes" action={<Action label="New note" icon={Plus} onPress={add} />}>
     {!visible.length && <Empty icon={NotebookPen} title="No notes yet" detail="Start a note for anything you want to remember." />}
     {visible.map(note => <Touch key={note.id} onPress={() => setSelectedId(note.id)}
       style={[s.note, {backgroundColor: t.surface, borderColor: t.edge}]}>
@@ -49,7 +49,7 @@ export function Notes({notes, update}: {notes: Note[]; update: UpdateProfile}) {
     </View>}>
       <Field label="Title" value={selected.title} onChangeText={title => edit({title})} placeholder="Untitled note" maxLength={160} />
       <Field label="Note" value={selected.body} onChangeText={body => edit({body})} placeholder="Write anything here…"
-        multiline style={{minHeight: 190, textAlignVertical: 'top'}} />
+        multiline style={{minHeight: 130, textAlignVertical: 'top'}} />
       <Copy variant="small" tone="muted">Saves as you type.</Copy>
     </Sheet>}
     {selected && deleting && <Confirm title="Delete this note?" detail={selected.title.trim() || 'Untitled note'} onClose={() => setDeleting(false)}

@@ -46,7 +46,7 @@ export function Rooms({rooms, update, openRoom}: {rooms: Room[]; update: UpdateP
     openRoom(room);
   };
 
-  return <Page title="Your home" detail="Projects, plans, and little fixes." action={
+  return <Page title="Your home" action={
     <Action label="Add room" icon={Plus} onPress={() => setAdding('')} />
   }>
     <HomeOverview rooms={rooms} />
@@ -228,7 +228,7 @@ function EntryEditor({kind, entry, onSave, onClose, onDelete, onSchedule}: {
       <View style={{flex: 1}}><Field label="Name" value={title} onChangeText={setTitle} maxLength={120} placeholder={kind === 'purchase' ? 'e.g. Cabinet pulls' : 'e.g. Touch up the trim'} /></View>
     </View>
     <Field label="Details (optional)" value={detail} onChangeText={setDetail} multiline maxLength={2000}
-      style={{minHeight: 72, textAlignVertical: 'top'}} placeholder="Measurements, materials, or anything to remember" />
+      style={{minHeight: 58, textAlignVertical: 'top'}} placeholder="Measurements, materials, or anything to remember" />
     {kind !== 'custom' && <Action label={browse ? 'Hide suggestions' : kind === 'task' ? 'Browse common DIY tasks' : 'Browse shopping suggestions'}
       icon={browse ? Layers3 : Search} variant="secondary" onPress={() => setBrowse(!browse)} />}
     {browse && <>
@@ -258,22 +258,22 @@ function EntryEditor({kind, entry, onSave, onClose, onDelete, onSchedule}: {
 }
 
 const s = StyleSheet.create({
-  hero: {minHeight: 171, borderRadius: 23, overflow: 'hidden', backgroundColor: '#183D30'},
-  heroOverlay: {minHeight: 171, flex: 1, justifyContent: 'center', paddingHorizontal: 19, paddingVertical: 23, gap: 9},
+  hero: {minHeight: 112, borderRadius: 23, overflow: 'hidden', backgroundColor: '#183D30'},
+  heroOverlay: {minHeight: 112, flex: 1, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 10, gap: 4},
   heroLabel: {flexDirection: 'row', gap: 7, alignItems: 'center'},
-  heroTitle: {color: '#FAF9ED', fontSize: 34, lineHeight: 39},
+  heroTitle: {color: '#FAF9ED', fontSize: 29, lineHeight: 33},
   heroStats: {flexDirection: 'row', alignItems: 'center', gap: 8},
   heroDot: {width: 4, height: 4, borderRadius: 2, backgroundColor: '#CACFAD'},
-  cards: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 11},
+  cards: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8},
   card: {width: '48.7%', borderRadius: 17, borderWidth: 1, overflow: 'hidden'},
-  cardPhoto: {width: '100%', height: 101},
+  cardPhoto: {width: '100%', height: 72},
   wideCardPhoto: {height: 155},
-  quickInfo: {paddingHorizontal: 10, paddingVertical: 8, minHeight: 47},
-  cardInfo: {padding: 11, gap: 7},
+  quickInfo: {paddingHorizontal: 9, paddingVertical: 5, minHeight: 42},
+  cardInfo: {padding: 8, gap: 4},
   quickPlus: {width: 25, height: 25, borderRadius: 9, alignItems: 'center', justifyContent: 'center'},
   pickerPhoto: {width: 40, height: 40, borderRadius: 9},
   pickRow: {minHeight: 47, paddingVertical: 4, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: StyleSheet.hairlineWidth},
-  roomHero: {minHeight: 152, aspectRatio: 2.7, width: '100%', borderRadius: 22, overflow: 'hidden', backgroundColor: '#254B3C'},
+  roomHero: {minHeight: 94, aspectRatio: 3.8, width: '100%', borderRadius: 22, overflow: 'hidden', backgroundColor: '#254B3C'},
   roomHeroShade: {flex: 1, justifyContent: 'flex-end', padding: 13},
   entryRow: {padding: 6, borderRadius: 15, gap: 4},
   checkTarget: {width: 44, height: 44, alignItems: 'center', justifyContent: 'center'},

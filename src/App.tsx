@@ -141,11 +141,11 @@ export default function App() {
 const s = StyleSheet.create({
   shell: {flex: 1},
   header: {borderBottomWidth: StyleSheet.hairlineWidth},
-  headerInner: {width: '100%', maxWidth: 810, alignSelf: 'center', gap: 9, paddingHorizontal: 18, minHeight: 62, flexDirection: 'row', alignItems: 'center'},
+  headerInner: {width: '100%', maxWidth: 810, alignSelf: 'center', gap: 9, paddingHorizontal: 18, minHeight: 52, flexDirection: 'row', alignItems: 'center'},
   logo: {width: 36, height: 36, borderRadius: 10},
   center: {flex: 1, alignItems: 'center', justifyContent: 'center'},
   bar: {borderTopWidth: StyleSheet.hairlineWidth},
-  barInner: {width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: 9, paddingTop: 5, paddingBottom: 15, flexDirection: 'row'},
+  barInner: {width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: 9, paddingTop: 6, paddingBottom: 3, flexDirection: 'row'},
   tab: {flex: 1, minHeight: 49, alignItems: 'center', justifyContent: 'center', gap: 2},
   tabIcon: {width: 43, height: 27, borderRadius: 11, alignItems: 'center', justifyContent: 'center'},
   alert: {width: '100%', maxWidth: 810, paddingHorizontal: 14, alignSelf: 'center', ...styles.inline},

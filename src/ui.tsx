@@ -15,8 +15,8 @@ const typography: Record<Variant, TextStyle> = {
   body: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22 },
   small: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17 },
   label: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
-  title: { fontFamily: fonts.display, fontSize: 29, lineHeight: 34, letterSpacing: -0.4 },
-  display: { fontFamily: fonts.display, fontSize: 40, lineHeight: 45, letterSpacing: -0.85 },
+  title: { fontFamily: fonts.display, fontSize: 25, lineHeight: 30, letterSpacing: -0.4 },
+  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 37, letterSpacing: -0.85 },
   eyebrow: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 16, letterSpacing: 1.35, textTransform: 'uppercase' },
 };
 
@@ -68,7 +68,7 @@ export function Chip({label, selected, onPress}: {label: string; selected: boole
 
 export function Field({label, style, ...props}: TextInputProps & {label: string}) {
   const t = useTheme();
-  return <View style={{gap: 7}}>
+  return <View style={{gap: 4}}>
     <Copy variant="label">{label}</Copy>
     <TextInput
       accessibilityLabel={label}
@@ -97,12 +97,12 @@ export function Empty({icon: Icon, title, detail, action}: {icon: LucideIcon; ti
 }
 
 export function Page({children, title, detail, action}: {children: ReactNode; title: string; detail?: string; action?: ReactNode}) {
-  return <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+  return <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}
     contentContainerStyle={styles.pageContent}>
     <View style={styles.pageHeading}>
       <View style={{flex: 1, gap: 3}}>
         <Copy variant="display" accessibilityRole="header">{title}</Copy>
-        {detail && <Copy tone="muted">{detail}</Copy>}
+        {detail && <Copy variant="small" tone="muted">{detail}</Copy>}
       </View>
       {action}
     </View>
@@ -143,7 +143,7 @@ export function Sheet({title, children, onClose, footer, scroll = true}: {
     <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
         style={[StyleSheet.absoluteFill, {backgroundColor: 'rgba(14,29,21,0.55)'}]} onPress={onClose} />
-      <Animated.View accessibilityViewIsModal style={[styles.sheet, {backgroundColor: t.surface, paddingBottom: Math.max(insets.bottom, 15)}, entrance]}>
+      <Animated.View accessibilityViewIsModal style={[styles.sheet, {backgroundColor: t.surface, paddingBottom: Math.max(insets.bottom, 9)}, entrance]}>
         <View style={[styles.handle, {backgroundColor: t.edge}]} />
         <View style={styles.sheetHeader}>
           <Copy variant="title" accessibilityRole="header" style={{flex: 1}}>{title}</Copy>
@@ -180,23 +180,23 @@ export function ProgressBar({value}: {value: number}) {
 export const styles = StyleSheet.create({
   pressed: {opacity: 0.77, transform: [{scale: 0.985}]},
   disabled: {opacity: 0.48},
-  action: {minHeight: 46, paddingVertical: 11, paddingHorizontal: 15, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7},
+  action: {minHeight: 44, paddingVertical: 8, paddingHorizontal: 15, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7},
   iconButton: {width: 44, height: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center'},
   chip: {minHeight: 42, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center'},
   inline: {flexDirection: 'row', alignItems: 'center', gap: 8},
   wrap: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
-  field: {minHeight: 50, borderWidth: 1, borderRadius: 13, paddingHorizontal: 13, paddingVertical: 12, fontSize: 16, fontFamily: fonts.medium},
-  panel: {borderRadius: 20, borderWidth: 1, padding: 15},
-  empty: {alignItems: 'center', gap: 9, paddingVertical: 24},
-  emptyIcon: {width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 16, marginBottom: 5},
-  pageContent: {width: '100%', maxWidth: 810, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 17, paddingBottom: 26, gap: 18},
+  field: {minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, fontSize: 16, fontFamily: fonts.medium},
+  panel: {borderRadius: 17, borderWidth: 1, padding: 11},
+  empty: {alignItems: 'center', gap: 5, paddingVertical: 12},
+  emptyIcon: {width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 16, marginBottom: 5},
+  pageContent: {width: '100%', maxWidth: 810, alignSelf: 'center', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12, gap: 10},
   pageHeading: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap'},
   sectionHeading: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10},
   overlay: {flex: 1, alignItems: 'center', justifyContent: 'flex-end'},
-  sheet: {width: '100%', maxWidth: 560, maxHeight: '92%', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 8, overflow: 'hidden'},
+  sheet: {width: '100%', maxWidth: 560, maxHeight: '96%', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 8, overflow: 'hidden'},
   handle: {alignSelf: 'center', width: 34, height: 4, borderRadius: 4, marginBottom: 3},
   sheetHeader: {paddingHorizontal: 19, paddingTop: 5, paddingBottom: 7, flexDirection: 'row', alignItems: 'center', gap: 8},
-  sheetBody: {paddingHorizontal: 19, paddingVertical: 10, gap: 15},
-  sheetFooter: {paddingHorizontal: 19, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 6},
+  sheetBody: {paddingHorizontal: 15, paddingVertical: 7, gap: 9},
+  sheetFooter: {paddingHorizontal: 15, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 6},
   progress: {height: 7, borderRadius: 8, overflow: 'hidden'},
 });

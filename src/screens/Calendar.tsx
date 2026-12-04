@@ -23,7 +23,7 @@ function MonthGrid({selected, onSelect, events = []}: {selected: string; onSelec
   const today = dateKey();
   const slots = Array.from({length: Math.ceil((first + count) / 7) * 7}, (_, slot) => slot - first + 1);
   const move = (change: number) => setMonth(new Date(year, index + change, 1));
-  return <Panel style={{gap: 9, padding: 9}}>
+  return <Panel style={{gap: 4, padding: 7}}>
     <View style={styles.inline}>
       <IconButton label="Previous month" onPress={() => move(-1)} icon={ChevronLeft} quiet />
       <Copy variant="label" style={{flex: 1, textAlign: 'center'}} accessibilityLiveRegion="polite">
@@ -66,7 +66,7 @@ export function Calendar({rooms, events, update, reminders, draft, clearDraft}: 
   const scheduled = events.filter(event => occursOn(event, day)).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
   const close = () => {setEditor(null); clearDraft();};
 
-  return <Page title="Calendar" detail="Set a date for what’s next." action={<Action label="Add event" icon={Plus} onPress={() => setEditor({date: day})} />}>
+  return <Page title="Calendar" action={<Action label="Add event" icon={Plus} onPress={() => setEditor({date: day})} />}>
     <MonthGrid key={monthJump + day.slice(0, 7)} selected={day} onSelect={setDay} events={events} />
     {reminders.problem && <Panel><Copy variant="small" tone="danger">{reminders.problem}</Copy></Panel>}
     {(reminders.status === 'ask' || reminders.status === 'disabled' && reminders.openSettings) && events.some(event => event.remind) &&
@@ -117,6 +117,7 @@ function EventEditor({event, draft, rooms, reminders, onSave, onDelete, onClose}
   const [repeat, setRepeat] = useState(event?.repeat ?? 'never');
   const [remind, setRemind] = useState(event?.remind ?? false);
   const [pickDay, setPickDay] = useState(false);
+  const [exportNotice, setExportNotice] = useState('');
   const next: CalendarEvent = {id: event?.id ?? '', title: title.trim(), roomId, date, time: time || null, repeat, remind};
   const reminderInPast = remind && !!time && upcomingDates(next, new Date(), 1).length === 0;
 
@@ -156,14 +157,21 @@ function EventEditor({event, draft, rooms, reminders, onSave, onDelete, onClose}
         {reminderInPast ? 'Choose a future date and time for this reminder.' : reminders.detail}
       </Copy>}
     </Panel>
+    {event?.remind && event.time && reminders.exportEvent && <>
+      <Action label="Export saved reminder to Calendar" variant="secondary" onPress={() => {
+        setExportNotice('');
+        void reminders.exportEvent?.(event).then(setExportNotice).catch(() => setExportNotice('Could not export. Try again.'));
+      }} />
+      {!!exportNotice && <Copy variant="small" tone="muted" accessibilityLiveRegion="polite">{exportNotice}</Copy>}
+    </>}
     {event && <Action label="Delete event" icon={Trash2} variant="danger" onPress={() => onDelete(event)} />}
   </Sheet>;
 }
 
 const s = StyleSheet.create({
-  grid: {flexDirection: 'row', flexWrap: 'wrap', rowGap: 4},
+  grid: {flexDirection: 'row', flexWrap: 'wrap', rowGap: 0},
   cell: {width: '14.285%', alignItems: 'center', justifyContent: 'center'},
-  day: {minHeight: 42, width: '98%', maxWidth: 60, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 4},
+  day: {minHeight: 38, width: '98%', maxWidth: 60, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 4},
   dot: {width: 4, height: 4, borderRadius: 2, marginTop: 1},
   eventRow: {flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 15, padding: 9},
   eventIcon: {width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center'},

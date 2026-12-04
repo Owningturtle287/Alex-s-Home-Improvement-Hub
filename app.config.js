@@ -18,7 +18,7 @@ module.exports = {
     permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#123E31',
+      backgroundColor: '#A9D9F6',
     },
   },
   web: {
@@ -26,7 +26,7 @@ module.exports = {
     bundler: 'metro',
   },
   plugins: [
-    ['expo-notifications', {color: '#255644', defaultChannel: 'home-reminders'}],
+    ['expo-notifications', {color: '#397CAD', defaultChannel: 'home-reminders'}],
     ['expo-splash-screen', {image: './assets/favicon.png', imageWidth: 80, backgroundColor: '#F7F6F1', dark: {backgroundColor: '#141D17'}}],
   ],
   experiments: baseUrl ? {baseUrl} : {},

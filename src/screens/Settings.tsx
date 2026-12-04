@@ -19,6 +19,7 @@ export function Settings({profile, update, reminders, onRestore}: {
   profile: Profile; update: UpdateProfile; reminders: ReminderControls; onRestore: () => void;
 }) {
   const t = useTheme();
+  const [showChanges, setShowChanges] = useState(false);
   const [candidate, setCandidate] = useState<Profile | null>(null);
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -68,6 +69,7 @@ export function Settings({profile, update, reminders, onRestore}: {
         <View style={{flex: 1, gap: 4}}>
           <Copy variant="label">Calendar reminders</Copy>
           <Copy variant="small" tone="muted">{reminders.detail}</Copy>
+          {reminders.exportEvent && <Copy variant="small" tone="muted">For closed-app alerts without a push service, save a timed reminder, reopen it in Calendar, and export it to your device calendar. Changes in the Hub do not update imported events.</Copy>}
         </View>
       </View>
       <View style={styles.wrap}>
@@ -104,8 +106,8 @@ export function Settings({profile, update, reminders, onRestore}: {
       </View>
       {notice && <Copy accessibilityLiveRegion="polite" variant="small" tone={notice.error ? 'danger' : 'accent'}>{notice.text}</Copy>}
     </Panel>
-    <SectionTitle>Changelog</SectionTitle>
-    <Panel style={{gap: 10}}>
+    <SectionTitle aside={<Action label={showChanges ? 'Hide' : 'Show'} variant="text" onPress={() => setShowChanges(value => !value)} />}>Changelog</SectionTitle>
+    {showChanges && <Panel style={{gap: 10}}>
       <View style={styles.inline}>
         <View style={[s.icon, {backgroundColor: t.tint}]}><History size={19} color={t.accent} /></View>
         <View style={{flex: 1}}>
@@ -116,7 +118,7 @@ export function Settings({profile, update, reminders, onRestore}: {
       {changes.map(change => <View key={change} style={[styles.inline, {alignItems: 'flex-start'}]}>
         <Copy tone="accent">•</Copy><Copy variant="small" tone="muted" style={{flex: 1, paddingTop: 3}}>{change}</Copy>
       </View>)}
-    </Panel>
+    </Panel>}
     {candidate && <Confirm title="Restore this backup?" detail="This replaces the current profile on this device, including its calendar reminders."
       label="Replace profile" onClose={() => setCandidate(null)} onConfirm={() => {
         update(() => candidate);

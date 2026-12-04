@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CalendarEvent, Room } from '../model';
+import { dueWebReminders, reminderCalendarFile, type CalendarEvent, type Room } from '../model';
 import { reminderHint, type Permission, type ReminderControls } from './reminderState';
 import { applicationKey, DEVICE_KEY, newDeviceToken, pushRequest, pushUrl, scheduleData } from './webPush';
 
@@ -23,7 +23,25 @@ function browserStatus(): Permission {
   }
 }
 
-const webLimit = 'This version of the website can send a test alert. Scheduled web reminders are awaiting service setup.';
+const webLimit = 'Reminders run while the web app is open. For alerts when closed, export saved reminders to your device calendar; no push service is required.';
+
+async function exportEvent(event: CalendarEvent) {
+  const file = new File([reminderCalendarFile(event)], 'home-project-reminder.ics', {type: 'text/calendar'});
+  if (navigator.canShare?.({files: [file]})) {
+    try {
+      await navigator.share({files: [file]});
+      return 'Calendar file shared. Import it into Calendar and verify the alert time.';
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return 'Export canceled.';
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url; link.download = file.name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return 'Calendar file downloaded. Open or share it to a calendar app (on iPhone, Mail can import it). Verify the alert time.';
+}
 
 export function useReminders(events: CalendarEvent[], _rooms: Room[], ready: boolean, open: (id: string, day: string) => void): ReminderControls {
   const [status, setStatus] = useState<Permission>('checking');
@@ -93,6 +111,47 @@ export function useReminders(events: CalendarEvent[], _rooms: Room[], ready: boo
   }, [sync]);
 
   useEffect(() => { if (ready) void sync(); }, [ready, events, sync]);
+
+  useEffect(() => {
+    if (!ready || pushUrl || status !== 'allowed') return;
+    const storageKey = 'home-improvement-hub/foreground-reminders';
+    const delivered = new Map<string, number>();
+    let busy = false, active = true;
+    const check = async () => {
+      if (busy || !active || document.visibilityState !== 'visible' || browserStatus() !== 'allowed' || !registration.current) return;
+      busy = true;
+      try {
+        const now = new Date();
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || '[]') as [string, number][];
+          for (const [key, time] of saved) if (now.getTime() - time < 86_400_000) delivered.set(key, time);
+        } catch {}
+        for (const [key, time] of delivered) if (now.getTime() - time >= 86_400_000) delivered.delete(key);
+        for (const {event, day, key} of dueWebReminders(eventsRef.current, now)) {
+          if (!active || delivered.has(key)) continue;
+          await registration.current.showNotification('Home Improvement Hub', {
+            body: event.title, tag: 'hub-local-' + key,
+            icon: new URL('./icons/hub-192.png', document.baseURI).href,
+            data: {id: event.id, day},
+          });
+          delivered.set(key, now.getTime());
+          try { localStorage.setItem(storageKey, JSON.stringify([...delivered])); } catch {}
+        }
+      } catch {
+        if (active) setProblem('A local reminder could not be displayed. Check notification access.');
+      } finally { busy = false; }
+    };
+    void check();
+    const timer = window.setInterval(() => { void check(); }, 10_000);
+    const resume = () => { void check(); };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('focus', resume);
+    return () => {
+      active = false; window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('focus', resume);
+    };
+  }, [ready, status]);
 
   useEffect(() => {
     if (!ready) return;
@@ -199,5 +258,6 @@ export function useReminders(events: CalendarEvent[], _rooms: Room[], ready: boo
     disconnect: pushUrl && connected ? disconnect : undefined,
     test: status === 'allowed' && (!pushUrl || connected) ? test : undefined,
     testLabel: pushUrl ? 'Send test reminder' : 'Send test alert',
+    exportEvent: pushUrl ? undefined : exportEvent,
   };
 }
