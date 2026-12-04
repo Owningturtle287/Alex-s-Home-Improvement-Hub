@@ -24,9 +24,30 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm ci --prefix push-worker
+      - run: npm test --prefix push-worker
+      - name: Check for Worker credentials
+        id: push-config
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy the Web Push Worker
+        id: push
+        if: steps.push-config.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          workingDirectory: push-worker
+          command: deploy
       - name: Export the web app
         env:
           EXPO_PUBLIC_BASE_URL: /${{ github.event.repository.name }}
+          EXPO_PUBLIC_PUSH_URL: ${{ vars.HUB_PUSH_URL || steps.push.outputs.deployment-url }}
         run: npx expo export --platform web
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -72,7 +72,7 @@ export function Calendar({rooms, events, update, reminders, draft, clearDraft}: 
     {(reminders.status === 'ask' || reminders.status === 'disabled' && reminders.openSettings) && events.some(event => event.remind) &&
       <Panel style={styles.inline}><Bell size={17} color={t.accent} />
         <Copy variant="small" tone="muted" style={{flex: 1}}>{reminders.detail}</Copy>
-        <Action label="Enable" variant="text" onPress={() => {void reminders.enable();}} />
+        <Action label="Enable" variant="text" disabled={reminders.enabling} onPress={() => {void reminders.enable();}} />
       </Panel>}
     <SectionTitle aside={<Action label="Today" variant="text" onPress={() => {setDay(dateKey()); setMonthJump(value => value + 1);}} />}>
       {formatDate(day, {weekday: 'long', month: 'short', day: 'numeric'})}

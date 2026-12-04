@@ -8,6 +8,8 @@ export type ReminderControls = {
   enable: () => Promise<void>;
   retry: () => Promise<void>;
   enableExact: () => Promise<void>;
+  enabling?: boolean;
+  disconnect?: () => Promise<void>;
   openSettings?: () => Promise<void>;
   test?: () => Promise<string>;
   testLabel?: string;

@@ -72,7 +72,9 @@ export function Settings({profile, update, reminders, onRestore}: {
       </View>
       <View style={styles.wrap}>
         {reminders.status === 'ask' &&
-          <Action label="Allow notifications" variant="secondary" onPress={() => {void reminders.enable();}} />}
+          <Action label="Allow notifications" variant="secondary" disabled={reminders.enabling} onPress={() => {void reminders.enable();}} />}
+        {reminders.disconnect &&
+          <Action label="Disable web reminders" variant="text" onPress={() => {void reminders.disconnect?.();}} />}
         {reminders.test &&
           <Action label={reminders.testLabel ?? 'Send test reminder'} variant="secondary" disabled={testing}
             onPress={() => {void testReminder();}} />}

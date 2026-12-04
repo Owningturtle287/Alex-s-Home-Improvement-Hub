@@ -31,4 +31,18 @@ The app automatically saves profile changes on the current device or browser. **
 
 Room progress covers tasks and purchases. Custom entries have their own checkboxes. Costs are recorded in US dollars and grouped by room, with separate planned and paid totals.
 
-Calendar events can be all day or timed and can repeat daily, weekly, monthly, or yearly. Scheduled device reminders use the native app and operating-system notification permission. The Home Screen web app can request permission and show a test alert. Enable Lock Screen and banner alerts as desired in device settings. On Android, **Settings → Notifications → Allow exact reminder times** opens the system control for more precise timing. For repeating reminders whose selected start is beyond the next matching date, the app queues dated occurrences until a native recurring schedule can take over. Open the app periodically while those reminders are pending. The app keeps up to 60 upcoming native requests at a time.
+Calendar events can be all day or timed and can repeat daily, weekly, monthly, or yearly. Scheduled reminders are delivered by the native apps or the Home Screen web app with its Web Push service connected. Grant operating-system notification permission in the app first. Enable Lock Screen and banner alerts as desired in device settings. On Android, **Settings → Notifications → Allow exact reminder times** opens the system control for more precise timing. For repeating reminders whose selected start is beyond the next matching date, the app queues dated occurrences until a native recurring schedule can take over. Open the app periodically while those reminders are pending. The app keeps up to 60 upcoming native requests at a time.
+
+
+## Connect scheduled Web Push
+
+The GitHub Pages workflow can deploy the Worker in `push-worker/` to a Cloudflare account. It also builds the website with the Worker’s URL. Set these repository Actions secrets, then run **Publish app to GitHub Pages**:
+
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN`, using Cloudflare’s **Edit Cloudflare Workers** template scoped to the target account
+
+To connect an existing deployment, set the repository Actions variable `HUB_PUSH_URL` to its HTTPS base URL and run the same workflow. The Worker’s `APP_URL` must match the published app. On Cloudflare Workers Free, use the SQLite Durable Object configuration provided in the repository.
+
+On iPhone, open the installed Home Screen app, choose **Settings → Notifications → Allow notifications**, and send a test reminder. Lock the screen for the 15-second test. With no Worker connected, the website offers an immediate test alert only.
+
+The service stores the browser push subscription, time zone, and opted-in reminder IDs and times. Notification text is generic so calendar titles, rooms, costs, and notes stay on the device. Disabling web reminders removes the device schedule from the service.
